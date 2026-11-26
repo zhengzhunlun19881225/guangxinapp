@@ -10,7 +10,7 @@ const systemIds:Record<string,string>={oa:'system-oa','ai-share':'system-ai','di
 const formIds=new Set(['travel','vehicle','leave','overtime']);
 function mobileApp(app:WorkbenchApp,kind:ShortcutKind):Application{
  const id=(kind==='workbench'?commonIds:systemIds)[app.id]||app.id;
- return {id,name:app.name,category:app.category,action:id==='system-ai'?{type:'navigate',value:'agents'}:{type:formIds.has(id)?'form':'app-service',value:app.name}};
+ return {id,name:app.name,category:app.category,action:id==='attendance'?{type:'attendance',value:app.name}:id==='system-ai'?{type:'navigate',value:'agents'}:{type:formIds.has(id)?'form':'app-service',value:app.name}};
 }
 // Membership, category order and default selections follow PC; mobile labels use the shared catalog.
 export const catalog=commonAppCatalog.map(app=>mobileApp(app,'workbench'));
@@ -26,6 +26,8 @@ function normalizeApps(kind:ShortcutKind,ids:unknown[],completeRetired=false){
  const valid=[...new Set(mapped.filter(id=>allowed.has(id)))];
  // Like PC: retire obsolete entries, retain surviving order, then fill its directory.
  // An intentionally empty or valid customized selection remains intact.
+ const hasNewDefault = completeRetired && valid.length === defaults[kind].length - 1;
+ if (hasNewDefault) return [...valid, ...defaults[kind].filter(id=>!valid.includes(id))];
  return completeRetired&&mapped.some(id=>!allowed.has(id))?[...new Set([...valid,...defaults[kind]])]:valid;
 }
 export function loadApps(kind:ShortcutKind):string[]{

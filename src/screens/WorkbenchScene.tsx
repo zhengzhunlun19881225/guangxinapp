@@ -1,6 +1,5 @@
 import {SceneAction, type SceneProps} from "../components/SceneAction";
 const img = "/assets/figma/8556753c-959a-4d17-8799-0e7fd28400b4.png";
-const img1 = "/assets/figma/90ac7634-b6b4-400d-ab97-7258ca0301ca.png";
 const img9 = "/assets/figma/7ef76e1f-c7b6-44ce-a610-0ced85a31483.png";
 const imgTopHeaderSection = "/assets/figma/64f8dc81-fe3c-4f5f-b718-8559991b2306.svg";
 const imgBattery = "/assets/figma/6573aa0b-76ef-4088-ba88-4f83d8feb4be.svg";
@@ -90,58 +89,16 @@ export default function WorkbenchScene({onAction}: SceneProps) {
           </div>
         </div>
       </div>
-      <div className="absolute contents left-[10px] top-[97px]" data-node-id="0:6706" data-name="编组 38备份">
-        <div className="absolute h-[86px] left-[10px] overflow-clip top-[97px] w-[361px]" data-node-id="0:6707" data-name="编组 37">
-          <div className="absolute inset-[0_76.18%_0_0]" data-node-id="0:6708" data-name="位图">
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              <img alt="" className="absolute left-0 max-w-none size-full top-0" src={img1} />
-            </div>
-          </div>
-          <div className="absolute h-[55.135px] left-[90px] overflow-clip top-[11.86px] w-[271px]" data-node-id="0:6709" data-name="col备份 4">
-            <div className="[word-break:break-word] absolute font-app h-[55.135px] left-0 not-italic overflow-clip top-0 w-[271px]" data-node-id="0:6710" data-name="row">
-              <p className="absolute  left-0 text-[var(--color-primary)]  top-0 whitespace-nowrap mt-[7.0px]! app-type-page" data-node-id="0:6711">
-                早上好，张嘉嘉
-              </p>
-              <p className="absolute  left-[calc(50%-135.5px)] text-[var(--color-secondary)]  top-[calc(50%+12.57px)] w-[271px] app-type-function" data-node-id="0:6712">
-                AI为您提效赋能，聚焦关键事务与战略推进！
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      <div className="absolute h-[32px] left-[15px] overflow-clip top-[44px] w-[200px]" data-node-id="0:7076" data-name="编组 7">
-        <div className="absolute contents inset-[6.25%_85%_0_0]" data-node-id="0:7077" data-name="编组 5">
-          <div className="absolute contents inset-[6.25%_85%_0_0]" data-node-id="0:7078" data-name="编组 2">
-            <div className="absolute contents inset-[6.25%_85%_0_0]" data-node-id="0:7079" data-name="编组 15">
-              <div className="absolute inset-[6.25%_85%_0_0]" data-node-id="0:7080" data-name="椭圆形">
-                <img alt="" className="absolute block inset-0 max-w-none size-full" height="30" src={img9} width="30" />
-              </div>
-            </div>
-          </div>
-        </div>
-        <p className="-translate-x-1/2 [word-break:break-word] absolute font-app  left-[173px] not-italic text-[var(--color-primary)]  text-center top-0 whitespace-nowrap mt-[3.0px]! app-type-page" data-node-id="0:7081">
-          工作台
-        </p>
-      </div>
-      <div className="absolute contents left-[343px] top-[49px]" data-node-id="0:7082" data-name="编组 17备份">
-        <div className="absolute contents left-[343px] top-[49px]" data-node-id="0:7083" data-name="Clipped">
-          <div className="absolute h-[18.854px] left-[344.05px] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-1.051px_-1.047px] mask-size-[22px_22px] top-[50.05px] w-[18.846px]" data-node-id="0:7085" style={{ maskImage: `url("${img10}")` }} data-name="编组">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={img11} />
-          </div>
-        </div>
-      </div>
-      
-      
-      
+
+
+
+
+
+
+
+
+
+
     </div>
   );
 }

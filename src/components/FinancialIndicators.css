@@ -1,0 +1,6 @@
+.financial-indicators{top:calc(454px + var(--overview-kpi-offset));height:var(--overview-financial-height);padding-bottom:12px}
+.financial-summary { margin: 0 1px 16px; }
+.financial-table-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.financial-table{border-collapse:collapse;min-width:720px;width:100%;font:var(--type-body);white-space:nowrap;text-align:left}
+.financial-table th,.financial-table td{height:36px;padding:0 16px 0 0;border-bottom:1px solid #e5e9f1;font-weight:400}
+.financial-table th{color:var(--color-muted)}.financial-table td{color:var(--color-primary)}.financial-table th:first-child,.financial-table td:first-child{padding-left:0}.financial-table th:last-child,.financial-table td:last-child{padding-right:0}.financial-table td small{color:var(--color-muted);font:inherit}

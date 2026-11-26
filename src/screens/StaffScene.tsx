@@ -51,7 +51,7 @@ const img24 = "/assets/figma/38c5d62b-4152-443b-9467-fa27cc28a525.svg";
 const img25 = "/assets/figma/4dbac310-0afa-4509-9f9e-edf9fee7a8ee.svg";
 const img26 = "/assets/figma/58ab1535-082a-443a-9dc4-fbc8af2aa2e4.svg";
 
-export default function StaffScene({onAction}: SceneProps) {
+export default function StaffScene({onAction,pad}: SceneProps) {
   return (
     <div className="bg-[#f2f3f7] relative size-full" data-node-id="0:8620" data-name="我的门户-普通">
       <div className="absolute h-[960.942px] left-0 overflow-clip top-[-0.18px] w-[375px]" data-node-id="0:8621" data-name="背景">
@@ -90,7 +90,7 @@ export default function StaffScene({onAction}: SceneProps) {
           </div>
         </div>
       </div>
-      <PortalBanner onAction={onAction}/>
+      {!pad&&<PortalBanner onAction={onAction}/>}
       
       
       

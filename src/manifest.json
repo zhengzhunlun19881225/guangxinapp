@@ -56,6 +56,13 @@
     "name": "工作台"
   },
   {
+    "route": "workbench2",
+    "nodeId": "workbench2",
+    "component": "WorkbenchScene",
+    "height": 1425,
+    "name": "工作台2"
+  },
+  {
     "route": "portal-manager",
     "nodeId": "0:7256",
     "component": "ManagerScene",

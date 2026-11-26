@@ -1,20 +1,22 @@
 import {readWorkbenchTasks,type TaskKind} from '../data/workbenchTasks';
-import {readAnniversaryConversation} from '../im/greetings';
+import {readImConversations} from '../im/conversations';
 import {readScheduleEvents,scheduleEnded,todayKey} from '../schedule/data';
-import {useState,useRef,type FormEvent} from 'react';
-import {ArrowRight,Camera,ChevronDown,ChevronRight,Mic,Plus} from 'lucide-react';
-import {imageFor, mascot, agents, skills, conversations, contacts, questions,readLocal} from '../data';
+import {useEffect,useLayoutEffect,useState,useRef,useId,type FormEvent} from 'react';
+import {ArrowRight,BellOff,Camera,ChevronDown,CirclePlus,Mic,Pin,Plus} from 'lucide-react';
+import AppNavBar from './AppNavBar';
+import SegmentedTabs from './SegmentedTabs';
+import {imageFor, mascot, agents, skills, conversations, contacts, questions,readLocal,saveLocal} from '../data';
 import type {Action} from './SceneAction';
 
 export function Asset({node, className='', alt=''}:{node:string;className?:string;alt?:string}) {
   const src=imageFor(node);
   return src ? <img src={src} alt={alt} className={className} draggable={false}/> : null;
 }
-export function Search({value,onChange,placeholder='搜索',className=''}:{
-  value:string;onChange:(s:string)=>void;placeholder?:string;className?:string}) {
+export function Search({value,onChange,placeholder='搜索',className='',onSearch}:{
+  value:string;onChange:(s:string)=>void;placeholder?:string;className?:string;onSearch?:()=>void}) {
   return <div className={'search-control '+className}>
-    <Asset node="0:6068" className="search-icon"/><input aria-label={placeholder}
-      placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)}/>
+    {onSearch?<button aria-label="搜索全部联系人、群组和聊天记录" onClick={onSearch}><Asset node="0:6068" className="search-icon"/></button>:<Asset node="0:6068" className="search-icon"/>}<input aria-label={placeholder}
+      placeholder={placeholder} value={value} onFocus={()=>onSearch?.()} onKeyDown={e=>{if(e.key==='Enter')onSearch?.()}} onChange={e=>onChange(e.target.value)}/>
     {value && <button aria-label="清空搜索" onClick={()=>onChange('')}>×</button>}
   </div>;
 }
@@ -44,27 +46,21 @@ export function Directory({kind,onAction}:{kind:'agents'|'skills';onAction:(a:Ac
 }
 export function MessagingList({kind,onAction}:{kind:'im'|'contacts';onAction:(a:Action)=>void}) {
   const [search,setSearch]=useState('');
-  const anniversary=readAnniversaryConversation(),conversationRows=anniversary?[anniversary,...conversations]:conversations;
-  const [read,setRead]=useState<number[]>([]);
-  const [added,setAdded]=useState(false);
+  const conversationRows=readImConversations();
+  const [read,setRead]=useState<string[]>(()=>readLocal('im2-read',[]));
   return <>
-    <div className="segmented header-toggle" role="tablist" aria-label="消息与通讯录">
+    <AppNavBar className="app-messaging-navbar" label="IM 顶部导航" title={<div className="segmented" role="tablist" aria-label="消息与通讯录">
       {(['im','contacts'] as const).map((v,i)=><button key={v} role="tab" aria-selected={kind===v}
         onClick={()=>onAction({type:'navigate',value:v})}>{i===0?'IM':'通讯录'}</button>)}
-    </div>
-    <button className="im-add" aria-label="添加联系人或群聊" onClick={()=>setAdded(!added)}>
-      <Asset node="0:6082"/></button>
-    {added && <div className="add-menu"><button onClick={()=>{setAdded(false);onAction({type:'navigate',value:'im-scan?origin='+kind})}}>扫一扫</button><button onClick={()=>{setAdded(false);onAction({type:'list',value:'发起群聊'})}}>创建群</button>
-      <button onClick={()=>{setAdded(false);onAction({type:'navigate',value:'im-meeting?origin='+kind})}}>发起会议</button><button onClick={()=>{setAdded(false);onAction({type:'navigate',value:'im-join?origin='+kind})}}>加入会议</button>
-      <button onClick={()=>{setAdded(false);onAction({type:'form',value:'添加联系人'})}}>添加联系人</button></div>}
-    <Search value={search} onChange={setSearch} className="im-search"/>
+    </div>} right={<button className="im-add" aria-label="创建群" onClick={()=>onAction({type:'navigate',value:'im-create-group?'+new URLSearchParams({origin:kind,from:'plus'}).toString()})}><CirclePlus size={22}/></button>}/>
+    <Search value={search} onChange={setSearch} className="im-search" onSearch={()=>onAction({type:'navigate',value:'im-search-all?'+new URLSearchParams({origin:kind,q:search})})}/>
     {kind==='im' ? <section className="im-list native-card" aria-label="会话列表">
       {conversationRows.map((c,index)=>({...c,index})).filter(c=>c.name.includes(search)||c.preview.includes(search)).map(c=>
-        <button key={c.index} className="conversation-row" onClick={()=>{setRead([...read,c.index]);onAction({type:'conversation',value:c.name})}}>
-          <span className="avatar-wrap"><Asset node={c.node} className="im-avatar"/>
-            {c.unread>0&&!read.includes(c.index)&&<span className="badge">{c.unread}</span>}</span>
+        <button key={c.index} className={'conversation-row'+(c.pinned?' is-pinned':'')} onClick={()=>{const next=[...new Set([...read,c.key])];setRead(next);saveLocal('im2-read',next);onAction({type:'conversation',value:c.name})}}>
+          <span className="avatar-wrap">{c.avatar?<img src={c.avatar} className="im-avatar" alt=""/>:c.node?<Asset node={c.node} className="im-avatar"/>:<img src="/assets/im/member-0.png" className="im-avatar" alt=""/>}
+            {c.unread>0&&!read.includes(c.key)&&!c.quiet&&<span className="badge">{c.unread}</span>}</span>
           <span className="conversation-info"><strong>{c.name}</strong><span>{c.preview}</span></span>
-          <time>{c.time}</time>
+          <time>{c.time}<span className="conversation-flags">{c.pinned&&<Pin size={12} aria-label="已置顶"/>}{c.quiet&&<BellOff size={12} aria-label="免打扰"/>}</span></time>
         </button>)}
       {search&&!conversationRows.some(c=>c.name.includes(search)||c.preview.includes(search))&&<p className="empty-state">没有找到会话</p>}
     </section> : <div className="contacts-content">
@@ -84,37 +80,50 @@ export function MessagingList({kind,onAction}:{kind:'im'|'contacts';onAction:(a:
     </div>}
   </>;
 }
-export function Suggestions({onAction,history=[]}:{onAction:(a:Action)=>void;history?:string[]}) {
-  const [tab,setTab]=useState('热门问答');
-  const rows=tab==='最近记录'?history.slice(0,5):questions;
-  return <section className="chat-suggestions native-card">
-    <div className="suggestion-tabs" role="tablist" aria-label="AI 首页推荐">{['最近记录','热门问答'].map(t=><button role="tab" aria-selected={tab===t} key={t} className={tab===t?'selected':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
+export function Suggestions({onAction}:{onAction:(a:Action)=>void}) {
+  const rows=[questions[0],questions[1],questions[3],questions[2],questions[4]];
+  return <section className="chat-suggestions native-card" data-kind="popular" aria-label="热门回答">
+    <h3 className="suggestion-heading">热门回答</h3>
     {rows.map((q,i)=><button className="suggestion-row" key={q+i} onClick={()=>onAction({type:'question',value:q})}>
-      <span>{i+1}.</span><span>{q}</span><i><ChevronRight size={16}/></i></button>)}
-    {!rows.length&&<p className="small-empty">暂无最近记录</p>}
+      <span>{i+1}.</span><span>{q}</span></button>)}
   </section>;
 }
 export function Todo({onAction}:{onAction:(a:Action)=>void}) {
   const [tab,setTab]=useState<TaskKind>('pending');
+  const tabId=useId();
   const tasks=readWorkbenchTasks(),pendingCount=tasks.filter(task=>task.kind==='pending').length,rows=tasks.filter(task=>task.kind===tab);
   return <section className="work-todo native-card"><header><h2>统一待办</h2><button onClick={()=>onAction({type:'list',value:'统一待办'})}>更多 ›</button></header>
-    <div className="todo-tabs">{(['pending','completed','messages'] as const).map(kind=><button key={kind} aria-pressed={tab===kind} onClick={()=>setTab(kind)}>{kind==='pending'?'待办('+pendingCount+')':kind==='completed'?'已办':'消息'}</button>)}</div>
+    <SegmentedTabs id={tabId} className="todo-tabs" label="待办分类" value={tab} onChange={setTab} panels options={[{value:'pending',label:'待办('+pendingCount+')'},{value:'completed',label:'已办'},{value:'messages',label:'消息'}]}/>
+    <div role="tabpanel" id={tabId+'-panel-'+tab} aria-labelledby={tabId+'-'+tab}>
     {rows.slice(0,3).map(task=><button className="todo-row" key={task.id} onClick={()=>onAction({type:task.kind==='pending'?'approve':'todo-detail',value:task.id})}
-      ><strong>[系统来源] {task.title}</strong><span>发起人 <Asset node="0:6867"/> {task.author}　时间 {task.time}</span>
-      <em className={task.status==='正常'||task.status==='已完成'?'success':'pending'}>{task.status}</em></button>)}
+      ><strong>{task.title}</strong><span className="todo-meta"><span>{task.author}</span><span>{task.time}</span><span>来源系统</span></span></button>)}
     {!rows.length&&<p className="small-empty">暂无{tab==='messages'?'消息':tab==='completed'?'已办事项':'待办事项'}</p>}
+    </div>
   </section>;
 }
-export function FeatureCards({onAction}:{onAction:(a:Action)=>void}){
+export function FeatureCards({onAction,pad=false}:{onAction:(a:Action)=>void;pad?:boolean}){
+  const carousel=useRef<HTMLDivElement>(null),scrollTimer=useRef<number|undefined>(undefined),[scrollLeft,setScrollLeft]=useState(22),[scrolling,setScrolling]=useState(false);
+  const step=129;
   const items=[
-    {name:'创作文档',node:'0:5343',color:'#006dff'},
-    {name:'法智小新',node:'0:5312',color:'#722ed1'},
-    {name:'制作PPT',node:'0:5327',color:'#ff7d00'},
-    {name:'分析数据',node:'0:5298',color:'#ff0000'}];
-  return <div className="feature-carousel" aria-label="AI 功能卡片">
-    {items.map(x=><button className="feature-card" key={x.name} onClick={()=>onAction({type:'agent',value:x.name})}>
-      {x.node==='0:5343'?<img src="/assets/chat/document-card.png" alt=""/>:x.node==='0:5312'?<img src="/assets/chat/legal-card.png" alt=""/>:<Asset node={x.node}/>}<h3 style={{color:x.color}}>{x.name}</h3><b style={{background:x.color}}/>
-      <p>{x.name==='法智小新'?'解法规，答操作':'从需求到方案一键生成完整方案'}</p><span className="feature-arrow"><ArrowRight size={18} strokeWidth={1.5}/></span>
+    {name:'财务自动差旅',description:'一句话提交出差申请单',image:'document-card.png',color:'#006dff'},
+    {name:'法智小新',description:'解法规，答操作',image:'legal-card.png',color:'#722ed1'},
+    {name:'制作PPT',description:'从需求到方案一键生成完整方案',image:'ppt-card.png',color:'#ff7d00'},
+    {name:'AI+员工服务',description:'一句话提交请假、加班申请',image:'employee-card.png',color:'#ff0000'}];
+  useLayoutEffect(()=>{
+    if(!pad)carousel.current?.scrollTo({left:22,behavior:'auto'});
+  },[pad]);
+  useEffect(()=>()=>{if(scrollTimer.current!==undefined)window.clearTimeout(scrollTimer.current)},[]);
+  const cardStyle=(index:number)=>{const center=16+64.5+index*step,offset=(center-(scrollLeft+187.5))/step,curve=Math.max(-1.65,Math.min(1.65,offset)),distance=Math.min(1.5,Math.abs(curve)),verticalOffset=Math.max(0,distance*22-4);return {transform:`translateY(${verticalOffset}px) scale(${1-distance*.1}) rotate(${curve*8}deg)`,zIndex:String(20-Math.round(distance*10))}};
+  const handleScroll=(event:React.UIEvent<HTMLDivElement>)=>{
+    const element=event.currentTarget;
+    setScrollLeft(Math.max(0,Math.min(element.scrollWidth-element.clientWidth,element.scrollLeft)));setScrolling(true);
+    if(scrollTimer.current!==undefined)window.clearTimeout(scrollTimer.current);
+    scrollTimer.current=window.setTimeout(()=>setScrolling(false),160);
+  };
+  return <div ref={carousel} className={'feature-carousel'+(scrolling?' is-scrolling':'')} aria-label="AI 功能卡片" onScroll={pad?undefined:handleScroll}>
+    {items.map((x,index)=><button className="feature-card" style={pad?undefined:cardStyle(index)} key={x.name} onClick={()=>onAction({type:'agent',value:x.name})}>
+      <img src={'/assets/chat/'+x.image} alt=""/><h3 style={{color:x.color}}>{x.name}</h3><b style={{background:x.color}}/>
+      <p>{x.description}</p><span className="feature-arrow"><ArrowRight size={18} strokeWidth={1.5}/></span>
     </button>)}
   </div>;
 }
@@ -133,23 +142,4 @@ export function Calendar({onAction}:{onAction:(a:Action)=>void}) {
     </button>)}{day!==24&&<p className="work-schedule-empty">当天暂无日程</p>}</div>
   </section>;
 }
-export function Composer({onSend,onAction}:{onSend:(s:string)=>void;onAction:(a:Action)=>void}) {
-  const [text,setText]=useState(''),[network,setNetwork]=useState(false),[model,setModel]=useState('qwen3.8');
-  function submit(e:FormEvent){e.preventDefault();if(text.trim()){onSend(text.trim());setText('')}}
-  return <div className="composer">
-    <div className="composer-options">
-      <button aria-label={'切换模型，当前 '+model} onClick={()=>setModel(model==='qwen3.8'?'DeepSeek V3':'qwen3.8')}><Asset node="0:5187"/>{model}<ChevronDown size={16}/></button>
-      <button aria-pressed={network} onClick={()=>setNetwork(!network)}><Asset node="0:5165"/>联网搜索</button>
-      <button onClick={()=>onAction({type:'navigate',value:'agents'})}><Asset node="0:5173"/>智能问答</button>
-      <button onClick={()=>onAction({type:'navigate',value:'skills'})}>技能</button>
-    </div>
-    <form className="composer-input" onSubmit={submit}>
-      <label className="attachment-control" aria-label="添加附件"><Camera size={16} strokeWidth={1.6}/><input type="file" onChange={e=>{if(e.target.files?.[0]) setText(text+' [附件：'+e.target.files[0].name+']')}}/></label>
-      <input aria-label="请输入您的问题" value={text} onChange={e=>setText(e.target.value)} placeholder="请输入您的问题"/>
-      <button type="button" className="composer-add" aria-label="更多 AI 工具" onClick={()=>onAction({type:'navigate',value:'skills'})}><Plus size={20} strokeWidth={1.5}/></button>
-      <button className="send-button" type="submit" aria-label={text.trim()?'发送消息':'语音输入'}
-        onClick={e=>{if(!text.trim()){e.preventDefault();onAction({type:'voice',value:'语音输入'})}}}>
-        {text.trim()?<ArrowRight size={20} strokeWidth={1.6} style={{transform:'rotate(-90deg)'}}/>:<Mic size={20} strokeWidth={1.6}/>}</button>
-    </form><div className="home-indicator"/>
-  </div>;
-}
+export {default as Composer} from './Composer';

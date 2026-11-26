@@ -1,16 +1,17 @@
-// PC icon definitions and paint are preserved; mobile system names omit “系统”.
-import { FileText, Plane, Briefcase, Shield, Database, Building, Send, Wallet, CircleDollarSign, UserRoundCheck, CarFront, Receipt, Landmark, FileCheck2, CalendarDays, FilePenLine, GraduationCap, BookOpen, Users, ShieldCheck, Monitor, Archive, KeyRound, Network, ShieldAlert, ClipboardList, ShoppingCart, type LucideIcon } from 'lucide-react';
+// Common-function glyphs match the PC workbench catalog.
+import { Plane, Briefcase, Shield, Database, Building, Send, Wallet, CircleDollarSign, UserRoundCheck, CarFront, Receipt, ReceiptText, Landmark, ClipboardClock, BadgeDollarSign, CalendarDays, FilePenLine, GraduationCap, BookOpen, Users, ShieldCheck, Monitor, Archive, KeyRound, Network, ShieldAlert, ClipboardList, ShoppingCart, MapPinCheck, type LucideIcon } from 'lucide-react';
 
 export type AppScope = 'common' | 'systems';
 export interface WorkbenchApp { id: string; name: string; icon: LucideIcon; color: string; category: string; }
 export const commonAppCatalog: WorkbenchApp[] = [
   { id: 'travel-expense', name: '报销单', icon: Receipt, color: '#278bff', category: '财务' },
   { id: 'travel-request', name: '出差申请', icon: Plane, color: '#16cb86', category: '财务' },
-  { id: 'my-invoices', name: '我的发票', icon: Wallet, color: '#ff9b0c', category: '财务' },
+  { id: 'my-invoices', name: '我的发票', icon: ReceiptText, color: '#ff9b0c', category: '财务' },
   { id: 'vehicle-request', name: '用车申请', icon: CarFront, color: '#278bff', category: '财务' },
   { id: 'leave-request', name: '请休假', icon: CalendarDays, color: '#1fc18b', category: '人力' },
-  { id: 'overtime', name: '加班申请', icon: FileText, color: '#8b44e8', category: '人力' },
-  { id: 'income-proof', name: '收入证明', icon: FileCheck2, color: '#1fc18b', category: '人力' },
+  { id: 'attendance', name: '签到', icon: MapPinCheck, color: '#278bff', category: '人力' },
+  { id: 'overtime', name: '加班申请', icon: ClipboardClock, color: '#8b44e8', category: '人力' },
+  { id: 'income-proof', name: '收入证明', icon: BadgeDollarSign, color: '#1fc18b', category: '人力' },
   { id: 'contract-draft', name: '合同起草', icon: FilePenLine, color: '#9248ef', category: '法务' },
   { id: 'counterparty-admission', name: '相对方准入', icon: UserRoundCheck, color: '#7550ed', category: '法务' },
   { id: 'oa-collaboration', name: '发协同', icon: Send, color: '#02cbd0', category: 'OA' },

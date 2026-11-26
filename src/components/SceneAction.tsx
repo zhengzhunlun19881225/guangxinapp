@@ -1,7 +1,7 @@
 import type {CSSProperties, ReactNode, KeyboardEvent} from 'react';
 
 export type Action = {type: string; value: string};
-export type SceneProps = {onAction: (action: Action) => void; filters?:{company:string;year:string;factor:number}};
+export type SceneProps = {pad?:boolean;onAction: (action: Action) => void; filters?:{company:string;year:string;factor:number}};
 type Props = SceneProps & {
   action: Action;
   children?: ReactNode;

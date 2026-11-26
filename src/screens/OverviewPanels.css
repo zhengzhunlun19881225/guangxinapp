@@ -1,19 +1,102 @@
-.overview-tax-tabs{position:absolute;left:15px;top:58px;width:325px;height:32px;display:grid;grid-template-columns:1.2fr 1fr;gap:2px;padding:2px;border-radius:8px;background:#f3f4f6}
+.route-portal-overview {
+  --overview-heading-gap: 17px;
+  --overview-map-zoom-width: 26px;
+  --overview-map-zoom-height: 25px;
+}
+
+.overview-tax-tabs{position:absolute;left:15px;top:calc(37px + var(--overview-heading-gap));width:325px;height:32px;display:grid;grid-template-columns:1.2fr 1fr;gap:2px;padding:2px;border-radius:8px;background:#f3f4f6}
 .overview-tax-tabs button{min-width:0;padding:0 4px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:var(--color-secondary);font:400 14px/22px var(--font-app);white-space:nowrap}
 .overview-tax-tabs button[aria-selected="true"]{background:#fff;color:var(--color-primary);font-weight:600}
-.overview-tax-tabs button:focus-visible{outline:2px solid var(--color-blue);outline-offset:-2px}
+.overview-tax-tabs button:focus-visible{outline:2px solid var(--color-action);outline-offset:-2px}
+.overview-tax-range { position: absolute; top: 6px; right: 15px; z-index: 4; }
+.overview-tax-card { top: calc(804px + var(--overview-after-financial-offset)); }
+.overview-kpi-card { height: calc(298px + var(--overview-kpi-offset)); }
+.overview-kpi-body { top: calc(38px + var(--overview-heading-gap)); }
 
-/* Portal overview typography follows the approved mobile design scale. The
-   existing nodes and geometry stay intact; only type metrics are normalized. */
+.overview-kpi-header {
+  position: absolute;
+  inset: 6px 15px auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.overview-kpi-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.route-portal-overview .overview-kpi-heading > p {
+  margin: 0;
+  font: var(--section-title-font);
+  font-synthesis: weight;
+}
+.overview-kpi-accent { flex: 0 0 21px; margin-inline: -8px; }
+
+/* Portal overview typography follows the mobile design scale. */
 .route-portal-overview .app-type-page{font-size:18px;line-height:26px;font-weight:600;letter-spacing:0}
 .route-portal-overview .app-type-module{font-size:16px;line-height:24px;font-weight:600;letter-spacing:0}
 .route-portal-overview .app-type-body{font-size:14px;line-height:22px;font-weight:400;letter-spacing:0}
 .route-portal-overview .app-type-secondary,.route-portal-overview .app-type-helper{font-size:12px;line-height:18px;font-weight:400;letter-spacing:0}
-.route-portal-overview [data-node-id="0:6229"] .app-type-body,
-.route-portal-overview [data-node-id="0:6232"] .app-type-body,
-.route-portal-overview [data-node-id="0:6238"] .app-type-body,
-.route-portal-overview [data-node-id="0:6241"] .app-type-body,
-.route-portal-overview [data-node-id="0:6244"] .app-type-body{font-weight:600}
+.overview-metric-grid {
+  display: grid;
+  grid-template-columns: 192px minmax(0, 1fr);
+}
+.overview-kpi-metrics { display: grid; gap: var(--overview-kpi-spacing); }
+.overview-kpi-metrics .overview-metric-grid { row-gap: var(--overview-kpi-spacing); }
+.overview-metric {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.overview-metric-tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.overview-metric-tile > svg { width: 18px; height: 18px; }
+.overview-metric-tile[data-kind="revenue"] { background: #fef2f2; }
+.overview-metric-tile[data-kind="profit"] { background: #fff7ed; }
+.overview-metric-tile[data-kind="assets"] { background: #eff6ff; }
+.overview-metric-tile[data-kind="net"], .overview-metric-tile[data-kind="research"] { background: #e8ffea; }
+.overview-metric-tile[data-kind="research"] { color: #00b42a; }
+.overview-metric-label { color: var(--color-muted); }
+.overview-ratios {
+  height: 120px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 0;
+  margin: 0;
+  padding: 10px 0;
+  border-radius: 12px;
+  background: #fafafa;
+  text-align: center;
+}
+.overview-ratio { position: relative; }
+.overview-ratio dt { color: var(--color-muted); font: var(--type-helper); }
+.overview-ratio dd {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px;
+  margin: 3px 0 0;
+  white-space: nowrap;
+}
+.overview-ratio dd strong { font: 600 18px/26px var(--font-app); }
+.overview-ratio dd span { font: 400 12px/18px var(--font-app); }
+.overview-ratio:not(:nth-child(3n))::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 1px;
+  height: 16px;
+  background: #ebeef5;
+}
 /* The PC's second view uses the same demonstration series in cyan. */
 .tax-chart-panel.is-actual [data-node-id="0:6304"],.tax-chart-panel.is-actual [data-node-id="0:6328"],.tax-chart-panel.is-actual [data-node-id="0:6329"],.tax-chart-panel.is-actual [data-node-id="0:6330"],.tax-chart-panel.is-actual [data-node-id="0:6331"],.tax-chart-panel.is-actual [data-node-id="0:6332"],.tax-chart-panel.is-actual [data-node-id="0:6333"]{background:#06b6d4}
 .innovation-legend{position:absolute;left:17px;right:17px;top:59px;display:flex;align-items:center;gap:12px;font:400 12px/18px var(--font-app);color:var(--color-muted)}

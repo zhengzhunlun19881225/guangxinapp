@@ -1,0 +1,96 @@
+.enterprise-benchmark {
+  padding-inline: 15px;
+}
+
+.revenue-benchmark {
+  top: var(--revenue-benchmark-top);
+  min-height: var(--revenue-benchmark-height);
+}
+
+.profit-benchmark {
+  top: var(--profit-benchmark-top);
+  min-height: var(--profit-benchmark-height);
+}
+
+.enterprise-benchmark > header {
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.revenue-benchmark-unit {
+  font: var(--type-helper);
+  white-space: nowrap;
+}
+
+.revenue-benchmark-rows {
+  margin: 0;
+  font: var(--type-helper);
+}
+
+.revenue-benchmark-row {
+  display: grid;
+  grid-template-columns: minmax(0, 108px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 12px;
+  min-height: var(--revenue-benchmark-row-height);
+}
+
+.revenue-benchmark-row dt {
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.revenue-benchmark-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-inline-end: 50px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.revenue-benchmark-bar {
+  flex: 0 0 calc(var(--benchmark-fraction) * 100%);
+  min-width: 1px;
+  height: 6px;
+  border-radius: 99px;
+  background: #ff7651;
+}
+
+.revenue-benchmark-row:first-child .revenue-benchmark-bar {
+  background: #ff552a;
+}
+
+.profit-benchmark .revenue-benchmark-row:not(:has(dd[data-negative]))
+  + .revenue-benchmark-row:has(dd[data-negative]) {
+  border-block-start: 1px solid #e6e9ef;
+}
+
+.profit-benchmark dd[data-negative] .revenue-benchmark-bar {
+  background: #9da1ad;
+}
+
+.revenue-benchmark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: var(--revenue-benchmark-toggle-height);
+  padding-inline: 4px;
+  color: var(--color-link);
+  font: var(--type-helper);
+  scroll-margin-bottom: 96px;
+}
+
+.revenue-benchmark-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.revenue-benchmark-toggle:focus-visible {
+  outline: 2px solid var(--color-link);
+  border-radius: 4px;
+}

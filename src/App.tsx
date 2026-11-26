@@ -1,24 +1,39 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState,type ComponentType,type FormEvent,type CSSProperties} from 'react';
 import manifest from './manifest.json';
+import type {ComposerRequest} from './components/Composer';
+import type {ComposerAttachment} from './components/attachmentStore';
 import {assets} from './assets';
 import {contacts,historyItems,mascot,questions,readLocal,roles,saveLocal,type Message} from './data';
 import {Asset,Calendar,Composer,Directory,MessagingList,Search,Todo} from './components/Controls';
 import type {Action,SceneProps} from './components/SceneAction';
 import MobileSpec from './components/MobileSpec';
+import ProfilePage,{ProfilePanel} from './components/ProfilePage';
+import ToastMessage from './components/ToastMessage';
 import RecentForms,{RecentFormsList,RecentFormEditor} from './components/RecentForms';
-import DailyBrief from './components/DailyBrief';
+import DailyBrief,{BriefWorkload} from './components/DailyBrief';
 import AnniversaryGreeting from './components/AnniversaryGreeting';
 import {DailyBriefHistory,DailyBriefSources} from './components/BriefDialogs';
-import PortalFilters,{PortalFilterForm} from './components/PortalFilters';
+import {PortalFilterForm} from './components/PortalFilters';
 import ShortcutCard from './apps/ShortcutCard';
+import GlobalSearch from './components/GlobalSearch';
 import OverlayScrollbars from './components/OverlayScrollbars';
 import ResearchUpdates from './components/ResearchUpdates';
-import ProjectInvestments,{InvestmentFilterForm,defaultInvestmentFilters,type InvestmentFilters} from './components/ProjectInvestments';
+import ReformCockpit from './components/ReformCockpit';
+import EnterpriseBenchmark,{benchmarkPreviewCount,enterpriseBenchmarks} from './components/EnterpriseBenchmark';
+import ProjectInvestments,{defaultInvestmentFilters} from './components/ProjectInvestments';
 import {findWorkbenchTask} from './data/workbenchTasks';
 import TodoDetail,{referenceTodos,TodoDetailList} from './components/TodoDetail';
 import MeetingDetail from './components/MeetingDetail';
 import CloseButton from './components/CloseButton';
+import TravelDocuments from './components/TravelDocuments';
+import AnswerFeedback from './components/AnswerFeedback';
 import ChatPage from './components/ChatPage';
+import {createDemoReply,normalizeDemoMessages} from './ai/replies';
+import AppNavBar,{NavSearchIcon} from './components/AppNavBar';
+import WorkbenchHeader from './components/WorkbenchHeader';
+import LeaderScenePortalToggle from './screens/LeaderScenePortalToggle';
+import LeaderNotices from './screens/LeaderNotices';
+import PortalBanner from './components/PortalBanner';
 import PortalNews,{PortalNewsPage,PortalNewsDetail} from './components/PortalNews';
 import NewsSubscription from './components/NewsSubscription';
 import GroupNews from './components/GroupNews';
@@ -32,6 +47,9 @@ import {readNewsFeedback,type NewsFeedback} from './data/portalNews';
 const ApplicationsPage=lazy(()=>import('./apps/ApplicationsPage'));
 import {imRoutes,imTitles,initialGroups} from './im/data';
 import {readScheduleEvents,scheduleRoutes,scheduleTitle,scheduleTitles} from './schedule/data';
+import {featureRoutes,featureTitles,startShare} from './features/data';
+const FeaturePages=lazy(()=>import('./features/FeaturePages'));
+const SkillTreePicker=lazy(()=>import('./components/SkillTreePicker'));
 const ImPages=lazy(()=>import('./im/ImPages'));
 const SchedulePages=lazy(()=>import('./schedule/SchedulePages'));
 const scenes:Record<string,ComponentType<SceneProps>>={
@@ -39,15 +57,43 @@ const scenes:Record<string,ComponentType<SceneProps>>={
  skills:lazy(()=>import('./screens/SkillsScene')),agents:lazy(()=>import('./screens/AgentsScene')),
  contacts:lazy(()=>import('./screens/ContactsScene')),im:lazy(()=>import('./screens/ImScene')),
  'portal-overview':lazy(()=>import('./screens/OverviewScene')),workbench:lazy(()=>import('./screens/WorkbenchScene')),
+ workbench2:lazy(()=>import('./screens/WorkbenchScene')),
  'portal-manager':lazy(()=>import('./screens/ManagerScene')),'portal-leader':lazy(()=>import('./screens/LeaderScene')),
  'portal-staff':lazy(()=>import('./screens/StaffScene'))};
-const validRoutes=[...manifest.map(p=>p.route),'profile','canvases','mobile-spec','apps','portal-news','group-news-detail',...imRoutes,...scheduleRoutes];
+const validRoutes=[...manifest.map(p=>p.route),'profile','canvases','mobile-spec','apps','portal-news','group-news-detail',...imRoutes,...scheduleRoutes,...featureRoutes];
 const navMasks=['','nav-workbench.svg','nav-portal.svg','nav-im.svg','nav-profile.svg'];
+const padHomeRoutes=['workbench','workbench2','portal-overview','portal-leader','portal-manager','portal-staff'];
+const padLegacyRoutes=['agents','skills'];
+function isTouchTablet(){
+  return matchMedia('(any-pointer: coarse)').matches
+    && Math.min(window.screen.width,window.screen.height)>=700;
+}
+function previewLink(pad:boolean,hash:string){
+  const url=new URL(location.href);
+  if(pad)url.searchParams.set('layout','pad');
+  else url.searchParams.set('layout','phone');
+  url.hash=hash||'/workbench';
+  return url.pathname+url.search+url.hash;
+}
+const overviewAssetMapHeight=450;
+const overviewAssetMapOffset=overviewAssetMapHeight+10;
+const reformCockpitHeight=240;
+const benchmarkRowHeight=30;
+const benchmarkToggleHeight=44;
+function benchmarkCardHeight(rowCount:number, expanded:boolean){
+  const visibleRows=expanded?rowCount:Math.min(benchmarkPreviewCount,rowCount);
+  return 62+visibleRows*benchmarkRowHeight+(rowCount>benchmarkPreviewCount?benchmarkToggleHeight:0);
+}
+const overviewFinancialHeight=347;
+const overviewKpiSpacing=20;
+// The original layout used 10px between rows and 11px before the ratios.
+const overviewKpiOffset=(overviewKpiSpacing-10)+(overviewKpiSpacing-11);
+const afterFinancialOffset=overviewKpiOffset+overviewFinancialHeight-340;
 function currentRoute(){
   const hashRoute=location.hash.replace(/^#\/?/,'').split('?')[0];
   const captureRoute=(new URLSearchParams(location.search).get('route')||'').split('?')[0];
-  const r=hashRoute==='figmacapture'?captureRoute:hashRoute;
-  return validRoutes.includes(r)?r:'chat';
+  const r=hashRoute.startsWith('figmacapture')?captureRoute:hashRoute;
+  return validRoutes.includes(r)?r:'workbench';
 }
 
 function Modal({action,close,children}:{action:Action;close:()=>void;children:React.ReactNode}){
@@ -73,7 +119,7 @@ function Modal({action,close,children}:{action:Action;close:()=>void;children:Re
   },[close]);
   return <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <section className={'modal-sheet app-close-surface modal-'+action.type+(isArticle?' modal-article':'')+(isRecord?' modal-record':'')} role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={ref}>
-      <header className={isArticle?'article-closebar':undefined}>{!isArticle&&<h2 id="modal-title">{isRecord?(recordTitle?scheduleTitle(recordTitle):findWorkbenchTask(action.value)?.title||action.value):action.type==='roles'?'切换门户':(action.type==='portal-news-detail'||action.type==='group-news-detail')?'资讯详情':action.type==='service-alerts'?(action.value==='all'?'全部智能提醒':'智能提醒详情'):action.type.startsWith('hotspot-')?hotspotTitle(action):action.value}</h2>}<CloseButton aria-label="关闭弹窗" onClick={close}/></header>
+      <header className={isArticle?'article-closebar':undefined}>{!isArticle&&<h2 id="modal-title">{isRecord?(recordTitle?scheduleTitle(recordTitle):findWorkbenchTask(action.value)?.title||action.value):action.type==='answer-feedback'?(action.value==='positive'?'满意打分':'不满意反馈'):(action.type==='portal-news-detail'||action.type==='group-news-detail')?'资讯详情':action.type==='service-alerts'?(action.value==='all'?'全部智能提醒':'智能提醒详情'):action.type.startsWith('hotspot-')?hotspotTitle(action):action.value}</h2>}<CloseButton aria-label="关闭弹窗" onClick={close}/></header>
       <div className="modal-body">{children}</div>
     </section>
   </div>;
@@ -105,42 +151,97 @@ function Conversation({name}:{name:string}){
 }
 
 export default function App(){
-  const [route,setRoute]=useState(currentRoute),[modal,setModal]=useState<Action|null>(null),[toast,setToast]=useState('');
-  const [locationKey,setLocationKey]=useState(()=>location.hash.startsWith('#figmacapture')?`#/${new URLSearchParams(location.search).get('route')||''}`:location.hash),[deviceHeight,setDeviceHeight]=useState(812);
+  const [requestedRoute,setRoute]=useState(currentRoute),[modal,setModal]=useState<Action|null>(null),[toast,setToast]=useState('');
+  const captureState=location.hash.startsWith('#figmacapture')?(new URLSearchParams(location.search).get('state')||''):'';
+  const [requestedLocationKey,setLocationKey]=useState(()=>location.hash.startsWith('#figmacapture')?`#/${new URLSearchParams(location.search).get('route')||''}`:location.hash),[deviceHeight,setDeviceHeight]=useState(812);
+  const layout=new URLSearchParams(location.search).get('layout');
+  const [touchTablet,setTouchTablet]=useState(isTouchTablet);
+  const [landscapeViewport,setLandscapeViewport]=useState(()=>matchMedia('(orientation: landscape)').matches);
+  const [padOrientation,setPadOrientation]=useState<'landscape'|'portrait'>();
+  const pad=layout==='pad'||(layout!=='phone'&&touchTablet);
+  useEffect(()=>{
+    const tablet=matchMedia('(any-pointer: coarse)');
+    const orientation=matchMedia('(orientation: landscape)');
+    const changeTablet=()=>setTouchTablet(isTouchTablet());
+    const changeOrientation=()=>setLandscapeViewport(orientation.matches);
+    tablet.addEventListener('change',changeTablet);
+    orientation.addEventListener('change',changeOrientation);
+    return()=>{
+      tablet.removeEventListener('change',changeTablet);
+      orientation.removeEventListener('change',changeOrientation);
+    };
+  },[]);
+  const padLandscape=pad&&(padOrientation?padOrientation==='landscape':landscapeViewport);
+  const [wideWorkspace,setWideWorkspace]=useState(()=>matchMedia('(min-width:1200px)').matches);
+  const [preview,setPreview]=useState(()=>({route:currentRoute()==='mobile-spec'?'workbench':currentRoute(),locationKey:location.hash}));
+  const sideSpec=wideWorkspace&&!pad;
+  const previewRoute=sideSpec&&requestedRoute==='mobile-spec'?preview.route:requestedRoute;
+  const route=readLocal<boolean>('im2-session',true)===false&&(previewRoute==='im'||previewRoute==='contacts'||imRoutes.includes(previewRoute)||(previewRoute.startsWith('im-')&&featureRoutes.includes(previewRoute)))?'im-login':previewRoute;
+  const locationKey=sideSpec&&requestedRoute==='mobile-spec'?preview.locationKey:requestedLocationKey;
+  const padHome=pad&&padHomeRoutes.includes(route);
+  const padLegacy=pad&&padLegacyRoutes.includes(route);
   const [zoom,setZoom]=useState(1),[historySearch,setHistorySearch]=useState(''),[selectedAgent,setSelectedAgent]=useState('');
-  const [messages,setMessages]=useState<Message[]>(()=>readLocal<Message[]>('ai-messages',[]));
-  const [chatActive,setChatActive]=useState(false);
+  const [messages,setMessages]=useState<Message[]>(()=>normalizeDemoMessages(readLocal<Message[]>('ai-messages',[])));
+  const [skillTreeOpen,setSkillTreeOpen]=useState(false);
+  const [composerMode,setComposerMode]=useState(()=>readLocal('composer-mode-v2',''));
+  const [chatActive,setChatActive]=useState(()=>readLocal<Message[]>('ai-messages',[]).length>0),[composerRequest,setComposerRequest]=useState<ComposerRequest>({id:0,mode:''});
   const [savedHistory,setSavedHistory]=useState<string[]>(()=>readLocal<string[]>('history',[]));
   const [role,setRole]=useState(()=>readLocal('portal-role','portal-overview'));
   const [company,setCompany]=useState('全部企业'),[year,setYear]=useState('2026年');
-  const [modalSearch,setModalSearch]=useState(''),[todoVersion,setTodoVersion]=useState(0),[mapScale,setMapScale]=useState(1);
+  const [modalSearch,setModalSearch]=useState(''),[todoVersion,setTodoVersion]=useState(0);
   const [newsSubscription,setNewsSubscription]=useState(readSubscription);
   const [newsFeedback,setNewsFeedback]=useState(readNewsFeedback);
   const [hotspotTopic,setHotspotTopic]=useState('competitor');
-  const [hiddenServiceAlerts,setHiddenServiceAlerts]=useState<string[]>([]);
   const [serviceAlertHeight,setServiceAlertHeight]=useState(310);
   const [groupNewsHeight,setGroupNewsHeight]=useState(594);
   const [investmentHeight,setInvestmentHeight]=useState(422);
   const [researchHeight,setResearchHeight]=useState(230);
-  const [dailyBriefHeight,setDailyBriefHeight]=useState(720);
-  const [investmentFilters,setInvestmentFilters]=useState<InvestmentFilters>({...defaultInvestmentFilters});
-  const serviceAlertOffset=['portal-leader','portal-manager'].includes(route)?serviceAlertHeight-310:0;
-  const groupNewsOffset=['portal-staff','portal-manager','portal-leader'].includes(route)?groupNewsHeight-594:0;
+  const [revenueBenchmarkExpanded,setRevenueBenchmarkExpanded]=useState(false);
+  const [profitBenchmarkExpanded,setProfitBenchmarkExpanded]=useState(false);
+  const revenueBenchmarkHeight=benchmarkCardHeight(enterpriseBenchmarks.revenue.rows.length,revenueBenchmarkExpanded);
+  const profitBenchmarkHeight=benchmarkCardHeight(enterpriseBenchmarks.profit.rows.length,profitBenchmarkExpanded);
+  const benchmarkSectionsOffset=revenueBenchmarkHeight+profitBenchmarkHeight+20;
+  const [investmentFilters,setInvestmentFilters]=useState(defaultInvestmentFilters);
+  const [navTransition,setNavTransition]=useState<'chat'|null>(null);
+  const serviceAlertOffset=route==='portal-manager'?serviceAlertHeight-310:0;
+  const groupNewsOffset=['portal-staff','portal-manager'].includes(route)?groupNewsHeight-594:0;
   const [hotspotSettings,setHotspotSettings]=useState(readHotspotSettings);
-  const scroll=useRef<HTMLDivElement>(null),device=useRef<HTMLDivElement>(null);
-  const navigate=useCallback((r:string)=>{if(r==='chat')setChatActive(false);location.hash='/'+r;setModal(null)},[]);
+  const scroll=useRef<HTMLDivElement>(null),device=useRef<HTMLDivElement>(null),navTransitionTimer=useRef<number|undefined>(undefined);
+  const navigate=useCallback((r:string)=>{
+    setModal(null);
+    if(r==='skill-tree'){setSkillTreeOpen(true);return}
+    setSkillTreeOpen(false);
+    if(r==='chat'&&currentRoute()!=='chat'){
+      window.clearTimeout(navTransitionTimer.current);
+      setNavTransition('chat');
+      setChatActive(false);
+      navTransitionTimer.current=window.setTimeout(()=>{
+        location.hash='/chat';
+        navTransitionTimer.current=window.setTimeout(()=>setNavTransition(null),180);
+      },180);
+      return;
+    }
+    if(r==='chat')setChatActive(false);
+    location.hash='/'+r;
+  },[]);
+  useEffect(()=>()=>window.clearTimeout(navTransitionTimer.current),[]);
   const closeModal=useCallback(()=>setModal(null),[]);
-  useEffect(()=>{const handler=()=>{setRoute(currentRoute());setHistorySearch('');setModal(null);scroll.current?.scrollTo(0,0)};
+  useEffect(()=>{const handler=()=>{const next=currentRoute();setRoute(next);if(next!=='mobile-spec')setPreview({route:next,locationKey:location.hash});setHistorySearch('');setModal(null);setSkillTreeOpen(false);setComposerRequest({id:0,mode:''});scroll.current?.scrollTo(0,0)};
     const locationHandler=()=>{setLocationKey(location.hash);handler()};
     window.addEventListener('hashchange',locationHandler);return()=>window.removeEventListener('hashchange',locationHandler)},[]);
+  useEffect(()=>{const media=matchMedia('(min-width:1200px)');const update=()=>setWideWorkspace(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update)},[]);
+  useEffect(()=>{if(sideSpec&&requestedRoute==='mobile-spec')document.querySelector<HTMLElement>('.desktop-spec-scroll')?.focus({preventScroll:true})},[sideSpec,requestedRoute]);
   useLayoutEffect(()=>{const observer=new ResizeObserver(entries=>{
-    const baseline=parseFloat(getComputedStyle(entries[0].target).getPropertyValue('--app-design-width'));
-    setZoom(entries[0].contentRect.width/baseline);
+    const style=getComputedStyle(entries[0].target);
+    const baseline=parseFloat(style.getPropertyValue('--app-design-width'))||375;
+    const width=entries[0].contentRect.width;
+    const navWidth=padLandscape?parseFloat(style.getPropertyValue('--pad-nav-width'))||0:0;
+    setZoom(pad?(padLegacy?Math.min(width-navWidth,465)/baseline:1):width/baseline);
     setDeviceHeight(entries[0].contentRect.height);
   });
-    if(device.current)observer.observe(device.current);return()=>observer.disconnect()},[]);
-  useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),3200);return()=>clearTimeout(id)},[toast]);
-  useEffect(()=>{document.title=(route==='apps'&&new URLSearchParams(location.hash.split('?')[1]).get('module')==='portal'?'添加系统':manifest.find(p=>p.route===route)?.name||imTitles[route]||scheduleTitles[route]||({'profile':'我的','canvases':'全部画布','mobile-spec':'手机规范','apps':'添加应用','portal-news':'AI 智能资讯','group-news-detail':'资讯详情'}[route])||'我的')+' · 广智新 App'},[route,locationKey]);
+    if(device.current)observer.observe(device.current);return()=>observer.disconnect()},[pad,padLandscape,padLegacy]);
+  useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),2500);return()=>clearTimeout(id)},[toast]);
+  useEffect(()=>{document.title=(route==='apps'&&new URLSearchParams(locationKey.split('?')[1]).get('module')==='portal'?'添加系统':manifest.find(p=>p.route===route)?.name||imTitles[route]||featureTitles[route]||scheduleTitles[route]||({'profile':'我的','canvases':'全部画布','mobile-spec':'手机规范','apps':'添加应用','portal-news':'AI 智能资讯','group-news-detail':'资讯详情'}[route])||'我的')+' · 广智新 App'},[route,locationKey]);
   useEffect(()=>{setModalSearch('')},[modal?.type,modal?.value]);
   const notify=(s:string)=>setToast(s);
   function recordNewsFeedback(id:string,value:NewsFeedback){
@@ -150,29 +251,44 @@ export default function App(){
     const saved=saveLocal('news-feedback',next);
     notify(saved?(next[id]?(value==='interested'?'已标记为感兴趣':'已记录：减少此类'):'已取消偏好'):'已在本次会话记录，未能保存到本机');
   }
-  function send(text:string){
-    const answer='已收到您的问题：“'+text+'”。\n\n这是本地交互演示。接入企业知识库和 AI 服务后，可在这里获取相关文档、分析结果与引用来源。\n\n您可以继续补充需求，也可以从智能体与技能中选择专属助手。';
-    const next:Message[]=[...messages,{role:'user',text},{role:'assistant',text:answer}];
-    setMessages(next);saveLocal('ai-messages',next);
+  function send(text:string,attachments?:ComposerAttachment[]){
+    const next:Message[]=[...messages,{role:'user',text,...(attachments?.length?{attachments:attachments.map(({text:_text,...item})=>item)}:{})},createDemoReply(text,messages,attachments)];
+    if(!saveLocal('ai-messages',next)){notify('消息保存失败，请保留内容后重试');return false}
+    setMessages(next);
     const hs=[text,...savedHistory.filter(v=>v!==text)];setSavedHistory(hs);saveLocal('history',hs);
     if(route!=='chat')navigate('chat');
     setChatActive(true);
     setTimeout(()=>scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'}),50);
+    return true;
+  }
+  function draftComposer(text:string){
+    saveLocal('composer-text',text);setSkillTreeOpen(false);
+    if(route!=='chat')navigate('chat');
+    setComposerRequest(value=>({id:value.id+1,mode:'',text}));
+  }
+  function startNewChat(){
+    if(!saveLocal('ai-messages',[])){notify('新建对话失败，请重试');return}
+    setMessages([]);setChatActive(false);setSelectedAgent('');navigate('chat');scroll.current?.scrollTo(0,0);
   }
   const onAction=(a:Action)=>{
+    if(a.type==='new-chat'){startNewChat();return}
     if(a.type==='navigate'){navigate(a.value);return}
+    if(a.type==='list'&&['知识库','云盘'].includes(a.value)){navigate(a.value==='知识库'?'knowledge':'cloud-drive');return}
+    if(a.type==='composer-agent'||(a.type==='agent'&&['制作PPT','财务自动差旅'].includes(a.value))){setComposerRequest(value=>({id:value.id+1,mode:a.value==='制作PPT'?'PPT生成':a.value==='财务自动差旅'?'AI+财务自动差旅':a.value}));return}
+    if(a.type==='agent'&&a.value.includes('智写')){if(route!=='chat'){saveLocal('composer-mode-v2','智能写作');setComposerMode('智能写作');navigate('chat')}else setComposerRequest(value=>({id:value.id+1,mode:'智能写作'}));return}
+    if(a.type==='share-answer'){if(!startShare({kind:'text',title:a.value.split('\n')[0].slice(0,60)||'AI回答',text:a.value},locationKey.replace(/^#\//,''),navigate))notify('无法创建分享，请重试');return}
     if(a.type==='conversation'){
       const groups=readLocal('im2-groups',initialGroups),group=groups.find(g=>g.name===a.value||(g.id==='original'&&a.value==='刘磊、胡磊、陈丽、胡可'));
       if(group&&(group.left||group.disbanded)){notify(group.disbanded?'该群聊已解散':'你已退出该群聊');return}
       navigate('im-chat?'+new URLSearchParams({name:a.value,origin:route==='contacts'?'contacts':'im',...(group?{group:group.id}:{})}).toString());return;
     }
     if(a.type==='list'&&['我的群组','发起群聊','企业通讯录','广新集团'].includes(a.value)){
-      navigate((a.value==='我的群组'?'im-groups':a.value==='发起群聊'?'im-select':'im-enterprise')+'?'+new URLSearchParams({origin:route==='contacts'?'contacts':'im',...(a.value==='发起群聊'?{purpose:'create'}:{})}).toString());return;
+      navigate((a.value==='我的群组'?'im-groups':a.value==='发起群聊'?'im-create-group':'im-enterprise')+'?'+new URLSearchParams({origin:route==='contacts'?'contacts':'im',...(a.value==='发起群聊'?{purpose:'create'}:{})}).toString());return;
     }
     if(a.type==='call'){navigate('im-meeting?'+new URLSearchParams({name:a.value,origin:'contacts'}).toString());return}
     if(a.type==='detail'&&referenceTodos.some(item=>item.title===a.value)){setModal({type:'todo-detail',value:a.value});return}
     if(a.type==='list'&&a.value==='统一待办'){setModal({type:'todo-list',value:'统一待办'});return}
-    if(a.type==='question'){send(a.value);return}
+    if(a.type==='question'){draftComposer(a.value);return}
     if(a.type==='attendance'){const t=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});saveLocal('attendance',t);notify('打卡成功 '+t);return}
     if(a.type==='ignore-reminder'){notify('已忽略此条提醒');return}
     if(a.type==='sync-calendar'){saveLocal('synced-meeting',true);notify('会议已同步到我的日程');return}
@@ -182,117 +298,177 @@ export default function App(){
   };
   const isDirectory=route==='agents'||route==='skills';
   const isMessaging=route==='im'||route==='contacts';
+  const padMessaging=pad&&isMessaging;
   const isChat=route==='chat'||route==='history';
+  const isWorkbench=route==='workbench'||route==='workbench2';
+  const isWorkbench2=route==='workbench2';
   const isPortal=route.startsWith('portal-')&&route!=='portal-news';
+  const hasPortalTabs=route==='portal-overview'||route==='portal-leader';
+  const portalHeaderSpace=hasPortalTabs&&!padHome?44:0;
   const isNews=route==='portal-news'||route==='group-news-detail';
   const isImSecondary=imRoutes.includes(route);
   const isSchedule=scheduleRoutes.includes(route);
   const isApps=route==='apps';
+  const isFeature=featureRoutes.includes(route);
   const page=manifest.find(p=>p.route===route);
   const Scene=scenes[route]||scenes.chat;
-  const sceneHeight=route==='chat'&&chatActive&&messages.length?Math.max(812,260+messages.reduce((n,m)=>n+100+Math.ceil(m.text.length/19)*24,0)):isChat||isDirectory?812:route==='workbench'?1415+dailyBriefHeight+10:(page?.height||812)+serviceAlertOffset+groupNewsOffset+(route==='portal-overview'?investmentHeight+10+researchHeight-230:0);
-  const navItems=[{label:'小新AI',route:'chat',node:''},{label:'工作台',route:'workbench',node:route==='workbench'?'0:7104':'0:6603'},
+  const sceneHeight=route==='chat'&&chatActive&&messages.length?Math.max(812,260+messages.reduce((n,m)=>n+100+Math.ceil(m.text.length/19)*24,0)):isChat||isDirectory?812:(page?.height||812)+serviceAlertOffset+groupNewsOffset-portalHeaderSpace+(route==='portal-overview'?investmentHeight+10+researchHeight-230+350+overviewAssetMapOffset+afterFinancialOffset+reformCockpitHeight+10+benchmarkSectionsOffset:0);
+  const navItems=[{label:'小新AI',route:'chat',node:''},{label:'工作台',route:'workbench',node:isWorkbench?'0:7104':'0:6603'},
     {label:'广新门户',route:role,node:isPortal?'0:6600':'0:7098'},{label:'IM',route:'im',node:isMessaging?'236:982':'0:7118'},{label:'我的',route:'profile',node:'0:7128'}];
   const historyRows=[...savedHistory,...historyItems].filter(s=>s.toLowerCase().includes(historySearch.toLowerCase()));
-  const showNav=!isChat&&!isDirectory&&route!=='mobile-spec'&&!isImSecondary&&!isSchedule&&!isApps&&!isNews;
-  return <div className="app-shell"><OverlayScrollbars/>
+  const showNav=!isChat&&!isDirectory&&route!=='mobile-spec'&&!isImSecondary&&!isSchedule&&!isApps&&!isNews&&!isFeature;
+  const showPadNav=padLandscape&&route!=='mobile-spec'&&route!=='canvases';
+  const currentHash=locationKey.startsWith('#/')&&route!=='mobile-spec'&&route!=='canvases'?locationKey:'#/workbench';
+  return <div className={'app-shell'+(pad?' workspace-pad':'')}><OverlayScrollbars/>
     <aside className="desktop-rail" aria-label="App 页面导航">
       <a href="#/chat" className="rail-brand"><img src={mascot} alt="小新"/>广智新 <span>App</span></a>
-      <p>移动端设计预览</p>
+      <p>{pad?'PAD 版设计预览':'移动端设计预览'}</p>
       {manifest.map(p=><a key={p.route} href={'#/'+p.route} aria-current={route===p.route?'page':undefined}>{p.name}</a>)}
-      <a href="#/canvases" className="rail-all" aria-current={route==='canvases'?'page':undefined}>全部画布 · 11</a>
-      <a href="#/mobile-spec" className="rail-spec" aria-current={route==='mobile-spec'?'page':undefined}>手机规范</a>
-      <small>375px 原稿 · 自适应移动端</small>
+      <a href={previewLink(true,currentHash)} className="rail-pad" aria-current={pad?'page':undefined}>PAD 版</a>
+      {pad&&<div className="pad-preview-options" role="group" aria-label="PAD 预览方向">
+        <button type="button" aria-pressed={!padOrientation} onClick={()=>setPadOrientation(undefined)}>自动</button>
+        <button type="button" aria-pressed={padOrientation==='landscape'} onClick={()=>setPadOrientation('landscape')}>横屏</button>
+        <button type="button" aria-pressed={padOrientation==='portrait'} onClick={()=>setPadOrientation('portrait')}>竖屏</button>
+        <a href={previewLink(false,currentHash)}>手机版</a>
+      </div>}
+      <a href="#/canvases" className="rail-all" aria-current={route==='canvases'?'page':undefined}>全部画布 · 12</a>
+      <a href="#/mobile-spec" className="rail-spec" aria-current={requestedRoute==='mobile-spec'?'page':undefined}>手机规范</a>
+      <small>{pad?'横屏 / 竖屏 · 自适应':'375px 原稿 · 自适应移动端'}</small>
     </aside>
-    <div className="device" ref={device} style={{'--app-zoom':zoom} as CSSProperties}>
+    <div className="device" data-pad={pad?(padLandscape?'landscape':'portrait'):undefined} data-pad-nav={showPadNav||undefined} ref={device} style={{'--app-zoom':zoom} as CSSProperties}>
       <div className="device-scroll" ref={scroll}>
-        <main className={'artboard route-'+route} style={{zoom,minHeight:isImSecondary||isSchedule||isApps||isNews?deviceHeight/zoom:sceneHeight-(['portal-leader','portal-overview'].includes(route)?48:0),'--service-alert-offset':serviceAlertOffset+'px','--group-news-offset':groupNewsOffset+'px','--investment-offset':(investmentHeight+10)+'px','--research-offset':(researchHeight-230)+'px'} as CSSProperties}>
-          {route==='chat'?<ChatPage active={chatActive} messages={messages} selectedAgent={selectedAgent} history={savedHistory} height={deviceHeight/zoom} onAction={onAction} onHome={()=>{setChatActive(false);scroll.current?.scrollTo(0,0)}} onClearAgent={()=>setSelectedAgent('')}/>:route==='group-news-detail'?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><GroupNewsDetail locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate}/></Suspense>:route==='portal-news'?<PortalNewsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} subscription={newsSubscription}/>:isApps?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ApplicationsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} notify={notify}/></Suspense>:isSchedule?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><SchedulePages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:isImSecondary?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ImPages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:route==='mobile-spec'?<MobileSpec/>:route==='profile'?<div className="profile-page"><div className="native-status"><span>19:41</span><Asset node="0:5215"/></div>
-            <h1>我的</h1><section className="profile-card"><Asset node="0:6645"/><div><h2>张嘉嘉</h2><p>广东省广新控股集团有限公司</p></div></section>
-            <section className="profile-links native-card">{['切换门户','我的申请','我的收藏','打卡记录','全部画布','关于广智新'].map((v,i)=>
-              <button key={v} onClick={()=>i===0?setModal({type:'roles',value:v}):i===4?navigate('canvases'):setModal({type:i===1?'applications':i===2?'favorites':i===3?'attendance-record':'about',value:v})}>{v}<span>›</span></button>)}</section>
-            <p className="demo-note">当前为本地交互演示，业务数据尚未连接服务器。</p>
-          </div>:route==='canvases'?<div className="canvas-index"><h1>App 全部画布</h1><p>共 11 张，点击进入对应页面</p>
+        <main className={'artboard route-'+route+(padHome?' pad-home':'')+(padMessaging?' pad-messaging':'')+(padLegacy?' pad-legacy':'')+(navTransition===route?' route-entering':'')} style={{
+          zoom,
+          paddingBottom:isFeature?0:undefined,
+          minHeight:isWorkbench||route==='portal-leader'||padHome||padMessaging||(pad&&route==='profile')?undefined:isImSecondary||isSchedule||isApps||isNews||isFeature?deviceHeight/zoom:sceneHeight,
+          '--portal-header-space':portalHeaderSpace+'px',
+          '--service-alert-offset':serviceAlertOffset+'px',
+          '--group-news-offset':groupNewsOffset+'px',
+          '--investment-offset':(investmentHeight+10)+'px',
+          '--research-offset':(researchHeight-230)+'px',
+          '--asset-map-height':overviewAssetMapHeight+'px',
+          '--asset-map-offset':overviewAssetMapOffset+'px',
+          '--overview-kpi-spacing':overviewKpiSpacing+'px',
+          '--overview-kpi-offset':overviewKpiOffset+'px',
+          '--overview-financial-height':overviewFinancialHeight+'px',
+          '--overview-after-financial-offset':afterFinancialOffset+'px',
+          '--reform-cockpit-height':reformCockpitHeight+'px',
+          '--revenue-benchmark-height':revenueBenchmarkHeight+'px',
+          '--profit-benchmark-height':profitBenchmarkHeight+'px',
+          '--revenue-benchmark-row-height':benchmarkRowHeight+'px',
+          '--revenue-benchmark-toggle-height':benchmarkToggleHeight+'px',
+        } as CSSProperties}>
+          {route==='chat'?<ChatPage pad={pad} hideWelcome={!!composerMode||!!selectedAgent} active={chatActive} messages={messages} selectedAgent={selectedAgent} history={savedHistory} height={deviceHeight/zoom} onAction={onAction} onHome={()=>{setChatActive(false);scroll.current?.scrollTo(0,0)}} onClearAgent={()=>setSelectedAgent('')}/>:route==='group-news-detail'?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><GroupNewsDetail locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate}/></Suspense>:route==='portal-news'?<PortalNewsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} subscription={newsSubscription}/>:isApps?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ApplicationsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} notify={notify}/></Suspense>:isSchedule?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><SchedulePages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:isFeature?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><FeaturePages key={locationKey} route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify} ask={draftComposer}/></Suspense>:isImSecondary?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ImPages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:route==='mobile-spec'?<MobileSpec/>:route==='profile'?<ProfilePage onAction={onAction} navigate={navigate}/>:route==='canvases'?<div className="canvas-index"><h1>App 全部画布</h1><p>共 12 张，点击进入对应页面</p>
             <div className="canvas-utilities"><a href="#/mobile-spec"><span>手机规范</span><small>375px · 颜色与字体层级</small><span aria-hidden="true">↗</span></a></div>
             {manifest.map((p,i)=><a href={'#/'+p.route} key={p.nodeId}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{p.name}</strong><small>375 × {p.height}</small></div><i>›</i></a>)}
           </div>:<>
-            <div className="scene-layer" style={{height:sceneHeight}}><Suspense fallback={<div className="scene-loading"><img src={mascot} alt="正在加载"/></div>}>
-              <Scene onAction={onAction} filters={{company,year,factor:(year==='2026年'?1:year==='2025年'?.91:.84)*(company==='全部企业'||company==='集团合并'?1:.72)}}/></Suspense></div>
+            {(padHome||padMessaging)&&<div className="pad-status" aria-hidden="true">19:41 <span>
+              <img src={assets.chat.imgCellularConnection} alt=""/><img src={assets.chat.imgWifi} alt=""/><img src={assets.chat.imgBattery} alt=""/>
+            </span></div>}
+            {isWorkbench&&<WorkbenchHeader onRoleSelect={()=>setModal({type:'roles',value:'切换岗位'})} onSearch={()=>setModal({type:'search',value:'全局搜索'})}/>}
+            {!isWorkbench&&(padHome||hasPortalTabs)&&(
+              <AppNavBar
+                className={hasPortalTabs?'app-scene-navbar app-portal-navbar':'app-scene-navbar'}
+                label="门户顶部导航"
+                title={hasPortalTabs ? <LeaderScenePortalToggle onAction={onAction} active={route}/> : '广新门户'}
+                left={<button aria-label="切换门户角色" onClick={()=>setModal({type:'roles',value:'切换门户'})}><Asset node={route==='portal-overview'?'0:6645':'0:9244'} className="app-navbar-avatar"/></button>}
+                right={<button aria-label="全局搜索" onClick={()=>setModal({type:'search',value:'全局搜索'})}><NavSearchIcon/></button>}
+              />
+            )}
+            {!padMessaging&&<div className="scene-layer" style={{height:sceneHeight}}><Suspense fallback={<div className="scene-loading"><img src={mascot} alt="正在加载"/></div>}>
+              <Scene onAction={onAction} pad={padHome} filters={{company,year,factor:(year==='2026年'?1:year==='2025年'?.91:.84)*(company==='全部企业'||company==='集团合并'?1:.72)}}/></Suspense></div>}
             {isDirectory&&<Directory key={route} kind={route as 'agents'|'skills'} onAction={onAction}/>}
             {isMessaging&&<MessagingList key={route} kind={route as 'im'|'contacts'} onAction={onAction}/>}
-            {(route==='workbench'||['portal-staff','portal-manager','portal-leader'].includes(route))&&<ShortcutCard key={route} kind={route==='workbench'?'workbench':'portal'} origin={route} onAction={onAction}/>}
-            {['portal-staff','portal-manager','portal-leader'].includes(route)&&<><PortalNews key={'news-'+route} route={route} onAction={onAction} subscription={newsSubscription}/><GroupNews key={'group-'+route} route={route} onAction={onAction} onHeightChange={setGroupNewsHeight}/><HotspotTracking key={'hotspot-'+route} topicId={hotspotTopic} onTopicChange={setHotspotTopic} settings={hotspotSettings} onAction={onAction} notify={notify}/></>}
-            {['portal-leader','portal-manager'].includes(route)&&<ServiceAlerts onHeightChange={setServiceAlertHeight} hidden={hiddenServiceAlerts} onIgnore={id=>setHiddenServiceAlerts(previous=>[...previous,id])} onAction={onAction}/>}
-            {route==='workbench'&&<><Todo key={'todo-'+todoVersion} onAction={onAction}/><RecentForms onAction={onAction}/><Calendar key={'calendar-'+todoVersion} onAction={onAction}/><DailyBrief onAction={onAction} onHeightChange={setDailyBriefHeight}/></>}
+            {isWorkbench&&<>
+              <ShortcutCard key="workbench-systems" kind="portal" origin={route} onAction={onAction} stacked/>
+              <ShortcutCard key="workbench-shortcuts" kind="workbench" origin={route} onAction={onAction} horizontal={isWorkbench2}/>
+            </>}
+            {['portal-staff','portal-manager'].includes(route)&&<ShortcutCard key={route} kind="portal" origin={route} onAction={onAction}/>}
+            {(route==='portal-leader'||(padHome&&isPortal&&route!=='portal-overview'))&&<PortalBanner onAction={onAction}/>}
+            {['portal-staff','portal-manager','portal-leader'].includes(route)&&<>
+              <PortalNews key={'news-'+route} route={route} onAction={onAction} subscription={newsSubscription}/>
+              {route==='portal-leader'&&<LeaderNotices onAction={onAction}/>}
+              <GroupNews key={'group-'+route} route={route} onAction={onAction} onHeightChange={setGroupNewsHeight}/>
+              <HotspotTracking key={'hotspot-'+route} topicId={hotspotTopic} onTopicChange={setHotspotTopic} settings={hotspotSettings} onAction={onAction} notify={notify}/>
+            </>}
+            {route==='portal-manager'&&<ServiceAlerts onHeightChange={setServiceAlertHeight} onAction={onAction}/>}
+            {route==='portal-leader'&&<ServiceAlerts onAction={onAction}/>}
+            {isWorkbench&&<><Todo key={'todo-'+todoVersion} onAction={onAction}/>{padHome&&<BriefWorkload/>}<RecentForms onAction={onAction} variant={isWorkbench2?'workbench2':'default'}/><Calendar key={'calendar-'+todoVersion} onAction={onAction}/><DailyBrief onAction={onAction} isWorkbench showWorkload={!padHome}/></>}
             {isDirectory&&<button className="header-hit back-hit" aria-label="返回 AI 对话" onClick={()=>navigate('chat')}/>}
-            {(isPortal||route==='workbench')&&<>
+            {!padHome&&isPortal&&!hasPortalTabs&&<>
               <button className="header-hit avatar-hit" aria-label="切换门户角色" onClick={()=>setModal({type:'roles',value:'切换门户'})}/>
               <button className="header-hit search-hit" aria-label="全局搜索" onClick={()=>setModal({type:'search',value:'全局搜索'})}/>
             </>}
-            {route==='portal-overview'&&<>
-              <PortalFilters onAction={onAction} company={company} year={year}/>
+            {route==='portal-overview'&&<div className="portal-content-shift overview-extra-panels">
               <ResearchUpdates onHeightChange={setResearchHeight} onAction={onAction}/>
-              <ProjectInvestments onHeightChange={setInvestmentHeight} filters={investmentFilters} onFilter={()=>setModal({type:'investment-filter',value:'项目投资筛选'})} onReset={()=>setInvestmentFilters({...defaultInvestmentFilters})}/>
-              <button className="map-zoom map-in" aria-label="放大税金地图" disabled={mapScale>=1.6} onClick={()=>setMapScale(Math.min(+(mapScale+.2).toFixed(1),1.6))}>+</button>
-              <button className="map-zoom map-out" aria-label="缩小税金地图" disabled={mapScale<=.8} onClick={()=>setMapScale(Math.max(+(mapScale-.2).toFixed(1),.8))}>−</button>
-              <style>{'[data-node-id="0:6351"]{transform:scale('+mapScale+');transform-origin:center}'}</style>
-            </>}
+              <ProjectInvestments onHeightChange={setInvestmentHeight} filters={investmentFilters} onFilterChange={setInvestmentFilters}/>
+              <ReformCockpit/>
+              <EnterpriseBenchmark metric="revenue" expanded={revenueBenchmarkExpanded} onToggle={()=>setRevenueBenchmarkExpanded(value=>!value)}/>
+              <EnterpriseBenchmark metric="profit" expanded={profitBenchmarkExpanded} onToggle={()=>setProfitBenchmarkExpanded(value=>!value)}/>
+            </div>}
           </>}
         </main>
       </div>
-      {isChat&&route!=='history'&&<div className="fixed-composer" style={{zoom}}><Composer onSend={send} onAction={onAction}/></div>}
+      {isChat&&route!=='history'&&<div className="fixed-composer" style={{zoom}}><Composer onSend={send} onAction={onAction} request={composerRequest} onModeChange={setComposerMode} captureState={captureState}/></div>}
       {isDirectory&&<div className="fixed-home" style={{zoom}}><div className="home-indicator"/></div>}
-      {showNav&&<nav className="bottom-nav" aria-label="底部导航" style={{zoom}}>
-        {navItems.map((item,i)=>{const active=route===item.route||(i===2&&isPortal)||(i===3&&isMessaging);
+      {(showNav||showPadNav)&&<nav className={'bottom-nav'+(showPadNav?' pad-side-nav':'')} aria-label={showPadNav?'PAD 应用导航':'底部导航'} style={{zoom:pad?1:zoom}}>
+        {navItems.map((item,i)=>{const active=(i===1&&isWorkbench)||route===item.route||(i===2&&isPortal)||(i===3&&isMessaging);
           const icon=active&&i!==0&&i!==4?navMasks[i].replace('.svg','-active.svg'):navMasks[i];
-          return <button key={item.label} aria-current={active?'page':undefined} onClick={()=>navigate(item.route)} className={i===0?'mascot-nav':''}>
+          return <button key={item.label} aria-current={active?'page':undefined} aria-busy={i===0&&navTransition==='chat'} onClick={()=>navigate(item.route)} className={i===0?'mascot-nav':''}>
             {i===0?<img src="/assets/ui/xiaoxin-nav.png" alt=""/>:i===3&&active?<img src={'/assets/ui/'+icon} alt=""/>:<span className="nav-icon" aria-hidden style={{maskImage:'url("/assets/ui/'+icon+'")'}}/>}<span>{item.label}</span>
           </button>})}
         <div className="home-indicator"/>
       </nav>}
+      {navTransition==='chat'&&<div className="nav-transition" role="status" aria-live="polite">
+        <div className="nav-transition-card"><img src="/assets/ui/xiaoxin-nav.png" alt=""/><span>正在打开小新 AI</span><i aria-hidden="true"/></div>
+      </div>}
       {route==='history'&&<div className="history-runtime" style={{zoom}}>
         <button className="history-dismiss" aria-label="关闭历史记录" onClick={()=>navigate('chat')}/>
         <div className="history-drawer">
           <div className="history-search-row"><Search value={historySearch} onChange={setHistorySearch}/><button className="new-chat-button" aria-label="新建对话"
-            onClick={()=>{setMessages([]);saveLocal('ai-messages',[]);navigate('chat')}}>+</button></div>
+            onClick={startNewChat}>+</button></div>
           <div className="history-rows"><p>近7天</p>{historyRows.map((v,i)=><button key={v+i} onClick={()=>send(v)}>{v}</button>)}
             {!historyRows.length&&<p className="empty-state">未找到历史记录</p>}</div>
           <div className="history-tools">{['智能体·技能','知识库','数字员工管理','云盘'].map((v,i)=><button key={v}
             onClick={()=>i===0?navigate('agents'):onAction({type:'list',value:v})}><Asset node={['0:5002','0:5045','0:5017','0:5038'][i]}/>{v}<i>›</i></button>)}</div>
         </div>
       </div>}
-      {toast&&<div className="toast" role="status">{toast}</div>}
+      {skillTreeOpen&&device.current&&<Suspense fallback={null}><SkillTreePicker device={device.current} close={()=>setSkillTreeOpen(false)} share={()=>navigate('scheduled-shares')} ask={draftComposer}/></Suspense>}
+      {toast&&<ToastMessage className="toast" text={toast} announce/>}
       {modal&&<Modal action={modal} close={closeModal}>
         {modal.type==='roles'?<div className="role-options">{roles.map(r=><button key={r.route} aria-pressed={role===r.route}
           onClick={()=>{setRole(r.route);saveLocal('portal-role',r.route);navigate(r.route)}}><strong>{r.name}</strong><small>{r.description}</small><i>{role===r.route?'✓':'›'}</i></button>)}</div>
         :modal.type==='agent'?<div className="agent-detail"><img src={mascot} alt="小新助手"/><h3>{modal.value}</h3><p>广新集团专属智能助手，协助整理信息、处理文档与提升工作效率。</p>
           <button className="primary-button" onClick={()=>{setSelectedAgent(modal.value);navigate('chat')}}>使用{modal.value}</button></div>
         :modal.type==='app-service'?<p className="empty-state">暂无相关记录</p>
-        :modal.type==='daily-greeting'?<AnniversaryGreeting onSent={()=>{navigate('im-chat?'+new URLSearchParams({name:'陈晓晓',origin:'im'}));notify('祝福已发送')}}/>
+        :modal.type==='ai-tools'?<div className="simple-list">{[['skill-tree','技能树'],['writing','智能写作'],['scheduled-shares','定时分享'],['knowledge','知识库'],['cloud-drive','云盘']].map(([r,label])=><button key={r} onClick={()=>navigate(r)}>{label}<span aria-hidden="true">›</span></button>)}</div>:modal.type==='daily-greeting'?<AnniversaryGreeting onSent={()=>{navigate('im-chat?'+new URLSearchParams({name:'陈晓晓',origin:'im'}));notify('祝福已发送')}}/>
         :modal.type==='daily-sources'?<DailyBriefSources/>
         :modal.type==='daily-history'?<DailyBriefHistory onAction={onAction}/>
-        :modal.type==='service-alerts'?<ServiceAlertsDetail selectedId={modal.value} hidden={hiddenServiceAlerts} onRestore={()=>setHiddenServiceAlerts([])}/>
+        :modal.type==='service-alerts'?<ServiceAlertsDetail selectedId={modal.value}/>
         :modal.type==='portal-news-detail'?<PortalNewsDetail id={modal.value} feedback={newsFeedback[modal.value]} onFeedback={value=>recordNewsFeedback(modal.value,value)}/>
         :modal.type==='group-news-detail'?<div className="group-detail-scroll"><Suspense fallback={<div className="scene-loading">正在加载…</div>}><GroupNewsArticle titleId="modal-title"/></Suspense></div>
         :modal.type==='news-subscription'?<NewsSubscription initial={newsSubscription} onClose={closeModal} onSave={settings=>{setNewsSubscription(settings);const query=new URLSearchParams(locationKey.split('?')[1]||'');navigate('portal-news?'+new URLSearchParams({origin:query.get('origin')||'portal-leader',category:'我关注的'}));notify('订阅已保存')}}/>
         :modal.type.startsWith('hotspot-')?<HotspotDetail key={modal.type+'-'+modal.value} action={modal} onAction={onAction} settings={hotspotSettings} onClose={closeModal} onSave={(next,close=true)=>{if(!saveLocal('hotspot-settings',next))return false;setHotspotSettings(next);if(close)closeModal();notify('关注设置已保存');return true}}/>
-        :modal.type==='recent-forms'?<RecentFormsList onAction={onAction}/>
+        :modal.type==='recent-forms'?<RecentFormsList onAction={onAction} variant={isWorkbench2?'workbench2':'default'}/>
         :modal.type==='recent-form'?<RecentFormEditor key={modal.value} title={modal.value} onDone={s=>{notify(s);closeModal()}}/>
         :modal.type==='form'?<DemoForm title={modal.value} onDone={s=>{notify(s);closeModal()}}/>
         :modal.type==='conversation'?<Conversation key={modal.value} name={modal.value}/>
-        :modal.type==='investment-filter'?<InvestmentFilterForm initial={investmentFilters} onApply={next=>{setInvestmentFilters(next);closeModal()}}/>
         :modal.type==='filter'?<PortalFilterForm company={company} year={year} onApply={(nextCompany,nextYear)=>{setCompany(nextCompany);setYear(nextYear);closeModal();notify('已切换为'+nextCompany+' · '+nextYear)}}/>
         :modal.type==='todo-list'?<TodoDetailList onAction={onAction}/>
         :modal.type==='meeting-detail'?<MeetingDetail key={modal.value} id={modal.value} onClose={closeModal} onEdit={event=>navigate('schedule-new?'+new URLSearchParams({id:event.id,date:event.start.slice(0,10),view:'day'}))} onDeleted={()=>{setTodoVersion(todoVersion+1);closeModal();notify('日程已删除')}}/>
         :['approve','todo-detail'].includes(modal.type)?<TodoDetail key={modal.value} title={modal.value} processable={modal.type==='approve'} onClose={closeModal}/>
+        :modal.type==='travel-documents'?<TravelDocuments/>
+        :modal.type==='answer-feedback'?<AnswerFeedback kind={modal.value==='positive'?'positive':'negative'} onCancel={closeModal} onSaved={()=>{closeModal();notify('感谢你的反馈')}}/>
         :modal.type==='applications'?<div className="simple-list">{readLocal<{title:string;name:string;start:string;reason:string}[]>('applications',[]).length?
           readLocal<{title:string;name:string;start:string;reason:string}[]>('applications',[]).map((a,i)=><article key={i}><h3>{a.title} · {a.name}</h3><small>{a.start}</small><p>{a.reason}</p></article>):<p className="empty-state">暂无申请记录</p>}</div>
         :modal.type==='attendance-record'?<p className="empty-state">{readLocal('attendance','')?'今日打卡时间：'+readLocal('attendance',''):'今日暂无打卡记录'}</p>
         :modal.type==='favorites'?<div className="simple-list">{readLocal<string[]>('favorites',[]).length?readLocal<string[]>('favorites',[]).map(v=><button key={v} onClick={()=>setModal({type:'detail',value:v})}>{v} ›</button>):<p className="empty-state">暂无收藏，打开文章后可加入收藏。</p>}</div>
+        :modal.type==='profile-panel'?<ProfilePanel title={modal.value} notify={notify} close={closeModal}/>
         :modal.type==='about'?<div className="agent-detail"><img src={mascot} alt=""/><h3>广智新 App</h3><p>小新 AI · 工作台 · 广新门户 · IM</p><p>App 设计还原独立演示项目<br/>版本 1.0.0</p></div>
         :modal.type==='voice'?<div className="agent-detail"><Asset node="0:5159"/><h3>语音输入</h3><p>当前演示环境请使用键盘输入，也可通过手机输入法的语音按钮转文字。</p><button className="primary-button" onClick={closeModal}>开始输入</button></div>
         :modal.type==='call'?<div className="agent-detail"><img src={mascot} alt=""/><h3>{modal.value}</h3><p>电话功能需要连接企业通讯录服务。</p><button className="primary-button" onClick={closeModal}>返回通讯录</button></div>
-        :['list','search','feed'].includes(modal.type)?<><Search value={modalSearch} onChange={setModalSearch}/>
+        :modal.type==='search'?<GlobalSearch onSelect={action=>{closeModal();onAction(action)}} notify={notify}/>
+        :['list','feed'].includes(modal.type)?<><Search value={modalSearch} onChange={setModalSearch}/>
           <div className="simple-list">{(modal.value.includes('通讯录')||modal.value.includes('集团')||modal.value.includes('群聊')?contacts.map(c=>c.name):questions)
             .filter(v=>v.includes(modalSearch)).map((v,i)=><button key={v+i} onClick={()=>setModal({type:contacts.some(c=>c.name===v)?'conversation':'detail',value:v})}><span>{v}</span><i>›</i></button>)}
           {modalSearch&&!questions.concat(contacts.map(c=>c.name)).some(v=>v.includes(modalSearch))&&<p className="empty-state">没有找到相关内容</p>}</div></>
@@ -304,6 +480,7 @@ export default function App(){
         </article>}
       </Modal>}
     </div>
-    <div className="desktop-caption">广智新 App <span>独立移动端项目</span><button onClick={()=>navigate('canvases')}>查看全部 11 张画布 ↗</button></div>
+    {sideSpec&&<aside className="desktop-spec-panel" aria-label="手机规范"><div className="desktop-spec-scroll" tabIndex={-1}><MobileSpec/></div></aside>}
+    {!pad&&<div className="desktop-caption">广智新 App <span>独立移动端项目</span><button onClick={()=>navigate('canvases')}>查看全部 12 张画布 ↗</button></div>}
   </div>;
 }

@@ -8,6 +8,8 @@
 .guide-eyebrow{color:var(--color-brand);font:var(--type-helper)}
 .guide-intro h1{font:var(--type-page);margin:6px 0 8px}
 .guide-intro p{font:var(--type-secondary);color:var(--color-secondary)}
+.guide-download{display:inline-flex;align-items:center;gap:8px;min-height:var(--spec-hit,44px);max-width:100%;margin-top:8px;color:var(--color-blue);font:var(--type-body);text-decoration:underline;text-underline-offset:3px}
+.guide-download:hover{color:var(--color-brand)}
 .guide-section{margin-top:26px}
 .guide-section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .guide-section-title h2{font:var(--type-module)}
@@ -51,3 +53,19 @@
 .desktop-rail{max-height:calc(100dvh - 72px);overflow-y:auto;scrollbar-width:thin}
 .desktop-rail>a{flex-shrink:0}
 .desktop-rail>a[aria-current]{color:var(--color-brand)}
+.guide-current-summary{padding:14px 16px;margin:0 0 16px;border-radius:16px;background:#fff;border:1px solid #e9ebf0}
+.guide-current-summary>strong{font:var(--section-title-font)}
+.guide-current-summary>p{font:var(--type-helper);color:var(--color-secondary);margin-top:6px}
+.guide-current-summary>button{display:flex;align-items:center;gap:6px;color:var(--color-brand);font:var(--type-function)}
+.guide-surfaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.guide-surfaces>div{display:grid;grid-template-columns:20px 1fr;gap:5px 8px;align-items:center;padding:10px;background:white;border:1px solid #e9ebf0;border-radius:12px;min-width:0}
+.guide-surfaces i{width:20px;height:20px;border-radius:5px;border:1px solid #e4e8ef;grid-row:span 2}
+.guide-surfaces span{font:var(--type-helper)}
+.guide-surfaces code{color:var(--color-muted)}
+.guide-text-colors{margin-top:12px}
+.mobile-guide .guide-section-title h2,.mobile-guide .guide-category-heading h2,.mobile-guide .guide-demo-card h3{font:var(--section-title-font);font-synthesis:weight}
+.spec-header-toggle-demo{display:flex;flex-direction:column;gap:14px;align-items:center;padding:16px 8px;background:linear-gradient(135deg,#fff0ea,#f6e5eb);border-radius:16px}
+.spec-header-toggle-demo>.spec-segments{width:158px;height:30px;max-width:100%;border-radius:999px;background:#ffffff94;padding:2px;gap:0}
+.spec-header-toggle-demo .spec-segments>button{position:relative;height:26px;min-height:26px;padding:0;font:400 16px/24px var(--font-app);color:var(--color-secondary);border-radius:999px}
+.spec-header-toggle-demo .spec-segments>button:before{content:'';position:absolute;inset:-9px 0}
+.spec-header-toggle-demo .spec-segments>button[aria-pressed=true]{color:var(--color-primary);font-weight:600}

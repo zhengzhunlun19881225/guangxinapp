@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
-import {dailyBrief,dailyBriefArchive,dailyBriefSources} from '../data/dailyBrief';
+import {dailyBriefArchive,dailyBriefSources} from '../data/dailyBrief';
+import {briefExampleDate} from '../data/dailyBriefOverview';
 import {addDays,parseDate,todayKey} from '../schedule/data';
 import {DailyBriefCards} from './DailyBrief';
 import type {SceneProps} from './SceneAction';
@@ -8,10 +9,10 @@ import './BriefDialogs.css';
 
 export function DailyBriefSources(){
  return <div className="daily-brief-dialog"><div className="daily-sources-scroll">
-  <p className="brief-dialog-note">{dailyBrief.date} · 信息截至 {dailyBrief.cutoff}。当前为示例简报，以下记录用于展示来源依据。</p>
+  <p className="brief-dialog-note">{briefExampleDate} · 信息截至 08:00。当前为示例简报，以下记录用于展示来源依据。</p>
   {dailyBriefSources.map(source=><section className="daily-source-entry" key={source.title}>
    <header><h3>{source.title}</h3><span className={'daily-source-status'+(source.partial?' is-partial':'')}>{source.partial?'部分待核实':'已获取'}</span></header>
-   <p className="daily-source-time">{dailyBrief.dateKey} {source.time} · 北京时间</p><p>{source.text}</p>
+   <p className="daily-source-time">{briefExampleDate} {source.time} · 北京时间</p><p>{source.text}</p>
   </section>)}
  </div></div>;
 }

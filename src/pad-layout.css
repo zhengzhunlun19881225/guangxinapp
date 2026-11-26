@@ -1,0 +1,382 @@
+/* The preview rail changes the device layout without creating a second set of routes. */
+.desktop-rail .rail-pad { margin-top: 6px; }
+.pad-preview-options { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 3px 8px; }
+.pad-preview-options > :is(a, button) { padding: 6px 8px; border-radius: 6px; }
+.pad-preview-options button[aria-pressed=true] { background: #fff; color: var(--color-brand); }
+.pad-preview-options > a { color: var(--color-link); }
+
+.app-shell.workspace-pad { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px; align-items: start; }
+.workspace-pad > .device {
+  --pad-max-width: 1194px;
+  --pad-max-height: 834px;
+  width: min(100%, var(--pad-max-width));
+  height: min(var(--pad-max-height), calc(100dvh - 32px));
+  min-height: 0;
+  margin: 0 auto;
+}
+.workspace-pad > .device[data-pad=portrait] { --pad-max-width: 834px; --pad-max-height: 1194px; }
+@media (min-width: 1000px) {
+  .app-shell.workspace-pad { grid-template-columns: 170px minmax(0, 1fr); padding: 20px; }
+  .workspace-pad > .desktop-rail { position: sticky; top: 20px; left: auto; width: auto; max-height: calc(100dvh - 40px); overflow-y: auto; }
+  .workspace-pad > .desktop-rail .rail-brand { font-size: 20px; gap: 6px; }
+  .workspace-pad > .device { height: min(var(--pad-max-height), calc(100dvh - 40px)); }
+}
+@media (max-width: 999px) {
+  .workspace-pad > .desktop-rail { display: none; }
+}
+@media (max-width: 600px) {
+  .app-shell.workspace-pad { padding: 0; }
+  .workspace-pad > .device { height: 100dvh; }
+}
+
+.device[data-pad] {
+  --pad-nav-width: 88px;
+  --pad-rail: 0px;
+  --pad-gutter: clamp(12px, 2.4cqi, 24px);
+  --pad-header-background:
+    radial-gradient(ellipse at 88% -15%, #ffd8cd 0, transparent 70%) top right / 100% 250px no-repeat,
+    radial-gradient(ellipse at 15% 0, #fff2ec 0, transparent 75%) top left / 100% 215px no-repeat,
+    linear-gradient(#fce9e4, var(--canvas) 235px) var(--canvas);
+}
+@media (max-width: 699px) {
+  .device[data-pad] { --pad-nav-width: 64px; }
+}
+.device[data-pad-nav=true] { --pad-rail: var(--pad-nav-width); }
+.device[data-pad] .device-scroll {
+  position: relative;
+  width: auto;
+  margin-left: var(--pad-rail);
+  container: pad / inline-size;
+}
+.device[data-pad] .artboard:not(.pad-legacy) { width: 100%; }
+.device[data-pad] .pad-legacy { margin-inline: auto; }
+.device[data-pad] .bottom-nav {
+  width: 100%;
+  height: 74px;
+  padding-top: 3px;
+  background: #fff;
+  border-top: 1px solid #e8e9ef;
+}
+.device[data-pad] :is(.bottom-nav,.fixed-home,.fixed-composer) .home-indicator { left: 50%; transform: translateX(-50%); }
+.device[data-pad] .bottom-nav::before { content: none; }
+.device[data-pad] .bottom-nav > button { flex: 1; width: auto; }
+.device[data-pad] .pad-side-nav {
+  position: absolute;
+  inset: 0 auto 0 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  width: var(--pad-nav-width);
+  height: 100%;
+  padding: 29px 8px 12px;
+  border: 0;
+  border-right: 1px solid #e8e9ef;
+  overflow-y: auto;
+}
+.device[data-pad] .pad-side-nav > button { flex: 0 0 57px; border-radius: 12px; justify-content: center; gap: 4px; }
+.device[data-pad] .pad-side-nav > button[aria-current] { background: #fff0ef; }
+.device[data-pad] .pad-side-nav .mascot-nav > img { width: 34px; height: 34px; margin: 0; }
+.device[data-pad] .pad-side-nav .home-indicator { display: none; }
+
+.device[data-pad] :is(.applications-page,.chat-page,.mobile-guide,.canvas-index,.portal-news-page,.group-detail-page,.im2-flow,.schedule-flow,.feature-flow) {
+  width: min(100%, 860px);
+  margin-inline: auto;
+}
+/* Chat keeps a readable measure and reflows the four shortcuts inside it. */
+.device[data-pad] .chat-header { padding-inline: var(--pad-gutter); }
+.device[data-pad] .chat-status { padding-inline: 0; }
+.device[data-pad] .chat-navbar .app-navbar-left { left: 0; }
+.device[data-pad] .chat-navbar .app-navbar-right { right: 0; }
+.device[data-pad] .chat-welcome { padding: clamp(20px, 4cqi, 40px) var(--pad-gutter) 0; }
+.device[data-pad] .chat-welcome > h2 { margin: 0; transform: none; }
+.device[data-pad] .chat-page .feature-carousel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(10px, 1.8cqi, 20px);
+  height: auto;
+  width: 100%;
+  margin-top: 22px;
+  padding: 0;
+  overflow: visible;
+  touch-action: auto;
+}
+.device[data-pad] .chat-page .feature-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px #7e8b9e1c;
+  will-change: auto;
+}
+.device[data-pad] .chat-page .feature-card > img {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.48;
+  object-fit: cover;
+  object-position: center 55%;
+}
+.device[data-pad] .chat-page .feature-card > h3 { inset: 11px 10px auto 12px; white-space: normal; }
+.device[data-pad] .chat-page .feature-card > p {
+  position: static;
+  width: auto;
+  max-height: none;
+  min-height: 58px;
+  padding: 8px 32px 8px 12px;
+}
+.device[data-pad] .chat-page .feature-card .feature-arrow { right: 8px; bottom: 8px; }
+.device[data-pad] .chat-page .feature-card:focus-visible { outline-offset: 3px; }
+.device[data-pad] .chat-page .chat-suggestions { display: grid; margin: 21px 0 0; }
+.device[data-pad] .chat-page .suggestion-heading { height: auto; transform: none; }
+.device[data-pad] .chat-page .suggestion-row { width: 100%; min-height: 36px; height: auto; text-align: left; }
+.device[data-pad] .chat-page .suggestion-row > :last-child { white-space: normal; }
+.device[data-pad] .chat-page .ai-messages { width: 100%; padding-inline: var(--pad-gutter); }
+.device[data-pad] .fixed-composer { inset-inline: var(--pad-rail) 0; width: auto; padding-inline: max(0px, (100% - var(--pad-rail) - 860px) / 2); }
+.device[data-pad] .fixed-composer .composer.composer-enhanced { padding-inline: var(--pad-gutter); }
+
+@container pad (min-width: 690px) {
+  .device[data-pad] .chat-page .feature-carousel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .device[data-pad] .chat-page .chat-suggestions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .device[data-pad] .chat-page .suggestion-heading { grid-column: 1 / -1; }
+}
+
+/* Home backgrounds and spacing fill the PAD content area beside the navigation. */
+.device[data-pad] .route-profile,
+.device[data-pad] .pad-messaging { min-height: 100%; background: var(--pad-header-background); }
+.device[data-pad] .route-profile .profile-page {
+  width: 100%;
+  min-height: 0;
+  padding: 8px var(--pad-gutter) 0;
+  background: transparent;
+}
+.device[data-pad] .profile-page .native-status { align-items: center; }
+.device[data-pad] .profile-page .profile-status-icons { display: flex; align-items: center; gap: 5px; }
+.device[data-pad] .profile-status-icons img:nth-child(-n+2) { display: block; width: 16px; height: auto; }
+.device[data-pad] .profile-page .profile-navbar { height: 48px; margin: 0; }
+.device[data-pad] .profile-page .profile-navbar .app-navbar-center { inset-inline: 0 100px; justify-content: flex-start; }
+.device[data-pad] .profile-page .profile-navbar h1 { font-size: 26px; line-height: 36px; text-align: left; }
+.device[data-pad] .profile-page .profile-card { margin: 0 0 16px; padding: 12px 0 0; }
+.device[data-pad] .profile-link-groups { top: auto; gap: 14px; }
+
+.device[data-pad] .pad-messaging {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 0 var(--pad-gutter) 96px;
+}
+.device[data-pad] .pad-messaging :is(.app-messaging-navbar,.im-search,.im-list,.contacts-content) {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  width: 100%;
+}
+.device[data-pad] .pad-messaging .app-messaging-navbar { margin-top: -5px; }
+.device[data-pad] .pad-messaging .app-messaging-navbar .app-navbar-right { right: 0; }
+.device[data-pad] .pad-messaging .im-list { min-height: 0; padding-block: 5px; }
+.device[data-pad] .pad-messaging .conversation-row { height: auto; min-height: 72px; padding-block: 9px; }
+.device[data-pad] .pad-messaging .conversation-row > time { flex-shrink: 0; }
+.device[data-pad] .fixed-home { inset-inline: var(--pad-rail) 0; width: auto; }
+.device[data-pad] .preview-keyboard { inset-inline: var(--pad-rail) 0; width: auto; }
+.device[data-pad] .composer-picker-sheet { width: min(100%, 620px); }
+.device[data-pad] .history-runtime { inset-inline: var(--pad-rail) 0; width: auto; }
+.device[data-pad] .modal-backdrop { justify-content: center; }
+.device[data-pad] .modal-sheet { max-width: 620px; }
+.device[data-pad] .kpi-picker-backdrop { justify-items: center; }
+.device[data-pad] .kpi-picker-sheet { max-width: 520px; margin-inline: auto; }
+
+.device[data-pad] .pad-home {
+  --pad-gap: 16px;
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: var(--pad-gap);
+  padding: 0 var(--pad-gutter) 96px;
+  min-height: 100%;
+  background: var(--pad-header-background);
+}
+.pad-home .scene-layer,
+.pad-home .scene-layer > div:not(.scene-loading),
+.pad-home .portal-content-shift { display: contents; }
+.pad-home :is([data-node-id="0:6157"],[data-node-id="0:6656"],[data-node-id="0:8621"]) { display: none; }
+.device[data-pad] .pad-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 12px/20px var(--font-app);
+  padding: 8px 0 0;
+}
+.pad-home .pad-status { grid-area: status; }
+.pad-status span { display: flex; align-items: center; gap: 5px; }
+.pad-status span img { width: auto; height: 11px; }
+.device[data-pad] .pad-home .app-scene-navbar { grid-area: heading; position: relative; inset: auto; width: 100%; height: 48px; margin-top: -10px; }
+.pad-home .app-scene-navbar .app-navbar-center { inset: 0 96px 0 0; justify-content: flex-start; }
+.pad-home .app-scene-navbar .app-navbar-center h1 { font-size: 26px; line-height: 36px; text-align: left; }
+.pad-home .app-scene-navbar .app-navbar-left { left: auto; right: 0; }
+.pad-home .app-scene-navbar .app-navbar-right { right: 50px; }
+.pad-home .app-scene-navbar :is(.app-navbar-left,.app-navbar-right) > button { width: 42px; min-width: 42px; border-radius: 10px; background: #ffffffb0; }
+.pad-home .app-portal-navbar .app-navbar-center { inset-inline: 52px; justify-content: center; }
+.pad-home .app-portal-navbar .app-navbar-left { left: 0; right: auto; }
+.pad-home .app-portal-navbar .app-navbar-right { right: 0; }
+
+.device[data-pad] .pad-home :is(
+  .shortcut-card,.work-todo,.work-calendar,.work-recent-forms,.work-daily-brief,
+  .overview-kpi-card,.overview-tax-card,.financial-indicators,.province-tax-card,.overview-asset-map,
+  .research-updates,.project-investments,.reform-cockpit,.enterprise-benchmark,.overview-innovation-card,
+  .portal-banner,.portal-news,.group-news,.service-alerts,.portal-notices,.hotspot-tracking
+) {
+  position: relative;
+  inset: auto !important;
+  width: 100%;
+  min-width: 0;
+}
+.pad-home .shortcut-card { grid-area: shortcuts; background: #fff; }
+.pad-home .shortcut-stacked { grid-area: system; }
+.pad-home :is(.shortcut-card,.work-todo,.work-daily-brief,.portal-news,.group-news,.service-alerts) > header { padding-inline: 18px; }
+
+.pad-home:is(.route-workbench,.route-workbench2) { grid-template-areas: 'status' 'heading' 'system' 'shortcuts' 'todo' 'workload' 'recent' 'calendar' 'brief'; }
+.pad-home .work-todo { grid-area: todo; height: auto; min-height: 320px; padding: 0 17px 16px; }
+.pad-home .work-todo header { padding: 0; }
+.pad-home .work-todo .todo-row { min-height: 63px; }
+.pad-home > .brief-workload { grid-area: workload; margin: 0; padding: 18px; border-radius: 16px; }
+.pad-home .brief-workload h3 { margin: 0; font: var(--section-title-font); }
+.pad-home .brief-workload .brief-workload-summary strong { font-size: 32px; line-height: 39px; }
+.pad-home .brief-workload-summary { margin-top: 12px; }
+.pad-home .brief-chart { margin-top: 22px; }
+.pad-home .brief-chart-track { height: 138px; }
+.pad-home .brief-chart-stack { width: 24px; }
+.pad-home .brief-analysis h4 { font: 600 14px/22px var(--font-app); }
+.pad-home .work-recent-forms { grid-area: recent; }
+.pad-home .work-calendar { grid-area: calendar; }
+.pad-home .work-daily-brief { grid-area: brief; }
+
+.pad-home.route-portal-overview { grid-template-areas: 'status' 'heading' 'kpi' 'tax' 'financial' 'taxmap' 'assets' 'research' 'projects' 'reform' 'benchmark' 'profit' 'innovation'; }
+.pad-home .overview-kpi-card { grid-area: kpi; height: 290px; background: #fff; border-radius: 16px; }
+.pad-home .overview-kpi-header { inset-inline: 16px; }
+.pad-home .overview-kpi-body { width: auto; left: 16px; right: 16px; }
+.pad-home .overview-kpi-metrics { gap: 18px; }
+.pad-home .overview-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pad-home .overview-metric { min-width: 0; }
+.pad-home .overview-metric strong { font-size: 22px; }
+.pad-home .overview-kpi-metrics .overview-ratios { height: auto; min-height: 68px; padding-inline: 6px; }
+.pad-home .overview-tax-card { grid-area: tax; container: tax / inline-size; border-radius: 16px; background: #fff; }
+.pad-home .overview-tax-card > [data-node-id="0:6272"] { display: none; }
+.pad-home .overview-tax-tabs { width: auto; right: 15px; }
+.pad-home .overview-tax-plot { left: max(4px, calc((100% - 325px) / 2)); }
+@container tax (max-width: 345px) {
+  .pad-home .overview-tax-plot { zoom: .86; }
+}
+@supports (zoom: calc(100px / 50px)) {
+  .pad-home .overview-tax-plot {
+    --chart-zoom: clamp(.68, calc((100cqw - 26px) / 325px), 1.24);
+    left: max(calc(15px / var(--chart-zoom)), calc((100cqw / var(--chart-zoom) - 325px) / 2));
+    top: calc(133px / var(--chart-zoom));
+    zoom: var(--chart-zoom);
+  }
+}
+.pad-home .financial-indicators { grid-area: financial; height: auto; }
+.pad-home .province-tax-card { grid-area: taxmap; }
+.pad-home .province-tax-viewport { top: 68px; bottom: 39px; height: auto; }
+.pad-home .province-tax-content { inset: 0; width: min(100%, 365px); margin-inline: auto; }
+.pad-home .overview-asset-map { grid-area: assets; height: auto; }
+.pad-home .research-updates { grid-area: research; }
+.pad-home .project-investments { grid-area: projects; }
+.pad-home .reform-cockpit { grid-area: reform; }
+.pad-home .revenue-benchmark { grid-area: benchmark; }
+.pad-home .profit-benchmark { grid-area: profit; }
+.pad-home .overview-innovation-card { grid-area: innovation; max-width: 430px; }
+
+.pad-home:is(.route-portal-manager,.route-portal-staff) {
+  grid-template-areas: 'status' 'heading' 'switch' 'shortcuts' 'banner' 'group' 'alerts' 'news' 'notices' 'hotspot';
+}
+.pad-home.route-portal-leader {
+  grid-template-areas: 'status' 'heading' 'banner' 'news' 'notices' 'group' 'hotspot' 'alerts';
+}
+.pad-home:not(:has(.app-portal-navbar)) { --pad-gap: 14px; }
+.pad-home .portal-banner { grid-area: banner; height: clamp(205px, 33cqi, 332px); }
+.pad-home .portal-banner-copy { inset: auto 20px 33px; }
+.pad-home .portal-banner-copy > strong { font-size: 22px; font-weight: 600; }
+.pad-home .group-news { grid-area: group; }
+.pad-home .portal-news { grid-area: news; }
+.pad-home .service-alerts { grid-area: alerts; }
+.pad-home .portal-notices { grid-area: notices; }
+.pad-home .hotspot-tracking { grid-area: hotspot; }
+
+@container pad (min-width: 700px) {
+  .pad-home:is(.route-workbench,.route-workbench2) {
+    grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+    grid-template-areas: 'status status' 'heading heading' 'system system' 'shortcuts shortcuts'
+      'todo workload' 'recent calendar' 'brief brief';
+  }
+  .pad-home :is(.work-todo,.brief-workload) { align-self: stretch; }
+  .pad-home .work-todo .todo-row { min-height: 76px; }
+  .pad-home .brief-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pad-home:is(.route-portal-manager,.route-portal-staff) {
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr);
+    grid-template-areas: 'status status' 'heading heading' 'switch switch' 'shortcuts shortcuts'
+      'banner group' 'alerts alerts' 'news news' 'notices hotspot';
+  }
+  .pad-home.route-portal-leader {
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr);
+    grid-template-areas: 'status status' 'heading heading' 'banner banner'
+      'news news' 'notices notices' 'group hotspot' 'alerts alerts';
+  }
+  .pad-home .portal-banner { height: auto; min-height: 280px; align-self: stretch; }
+  .pad-home.route-workbench2 .recent-forms-workbench2 {
+    min-height: 384px;
+    padding-inline: 18px;
+  }
+  .pad-home.route-workbench2 .recent-forms-workbench2 .recent-forms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    column-gap: 28px;
+    row-gap: 0;
+  }
+  .pad-home.route-workbench2 .recent-forms-workbench2 .recent-form-entry {
+    border-radius: 0;
+    background: transparent;
+    border-bottom: 1px solid #e9edf3;
+    padding-inline: 0;
+  }
+  .pad-home .group-news { display: flex; flex-direction: column; max-height: 340px; align-self: stretch; }
+  .pad-home .group-news > [role=tabpanel] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .pad-home .service-alert-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pad-home .service-alert-card { padding-inline: 12px; border-radius: 10px; background: #f8f8fa; }
+  .pad-home .overview-kpi-metrics .overview-ratios { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pad-home .overview-ratio:not(:last-child)::after { content: ''; position: absolute; top: 24px; right: 0; width: 1px; height: 16px; background: #ebeef5; }
+  .device[data-pad=landscape] .pad-home.route-portal-overview {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+    grid-template-areas: 'status status' 'heading heading' 'kpi tax' 'financial financial'
+      'taxmap assets' 'research research' 'projects projects' 'reform reform' 'benchmark innovation' 'profit .';
+  }
+  .device[data-pad=portrait] .pad-home.route-portal-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'status status' 'heading heading' 'kpi kpi' 'tax taxmap'
+      'financial financial' 'assets assets' 'research research' 'projects projects' 'reform reform' 'benchmark innovation' 'profit .';
+  }
+  .device[data-pad=portrait] .pad-home .overview-tax-card { height: 344px; }
+}
+@container pad (min-width: 760px) {
+  .device[data-pad=portrait] .pad-home .overview-kpi-card { height: 200px; }
+  .device[data-pad=portrait] .pad-home .overview-kpi-metrics .overview-metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container pad (max-width: 699px) {
+  .pad-home .overview-kpi-card { height: 315px; }
+  .pad-home .portal-notices { max-width: 100%; }
+}
+
+@container pad (max-width: 395px) {
+  .pad-home .overview-kpi-header { justify-content: start; flex-wrap: wrap; gap: 2px; height: auto; }
+  .pad-home .overview-kpi-body { top: 69px; }
+  .pad-home .overview-metric { white-space: normal; }
+  .pad-home .overview-metric-tile { flex-basis: 36px; height: 36px; }
+  .pad-home .overview-metric strong { white-space: nowrap; font-size: 19px; }
+  .pad-home .overview-tax-range { right: 8px; }
+  .pad-home .province-tax-card h2 { white-space: normal; }
+}

@@ -16,7 +16,7 @@ export function readHotspotSettings():HotspotSettings{
  const value=raw as Partial<HotspotSettings>,seen=new Set<string>();
  const topics=Array.isArray(value.topics)?value.topics.filter((topic):topic is FollowTopic=>!!topic&&typeof topic.id==='string'&&typeof topic.label==='string'&&typeof topic.keywords==='string'&&!seen.has(topic.id)&&!!seen.add(topic.id)).map(topic=>({...topic,label:topic.label.slice(0,60),keywords:topic.keywords.slice(0,300),source:hotspotSources.includes(topic.source)?topic.source:hotspotSources[0],excludedKeywords:typeof topic.excludedKeywords==='string'?topic.excludedKeywords.slice(0,300):'',change:typeof topic.change==='string'?topic.change:'示例追踪条件已建立'})):[];
  const ids=new Set(hotspotTopics({followed:[],followedOnly:false,topics}).map(topic=>topic.id));
- return{topics,followed:Array.isArray(value.followed)?[...new Set(value.followed.filter(id=>typeof id==='string'&&ids.has(id)))]:[],followedOnly:value.followedOnly===true,lastPrompt:typeof value.lastPrompt==='string'?value.lastPrompt.slice(0,500):''};
+ return{topics,followed:Array.isArray(value.followed)?[...new Set(value.followed.filter(id=>typeof id==='string'&&ids.has(id)))]:[],followedOnly:value.followedOnly===true,lastPrompt:typeof value.lastPrompt==='string'?value.lastPrompt.slice(0,4000):''};
 }
 export const emptyTopic=():TopicInput=>({label:'',keywords:'',source:hotspotSources[0],excludedKeywords:''});
 export function interpretHotspotPrompt(prompt:string):TopicInput|null{
@@ -24,7 +24,8 @@ export function interpretHotspotPrompt(prompt:string):TopicInput|null{
  const blocked=[...prompt.matchAll(/(?:不要|排除|屏蔽)([^，。；\n]+)/g)].map(match=>match[1].trim()).join(', ');
  const source=positive.includes('政府网站')?'政府网站':positive.includes('企业官网')?(positive.includes('行业媒体')?'企业官网、行业媒体':'企业官网'):positive.includes('官方媒体')?(positive.includes('行业媒体')?'官方媒体、行业媒体':'官方媒体'):positive.includes('行业媒体')?'行业媒体':positive.includes('研究机构')?'研究机构':'全部公开来源';
  let label='',terms:string[]=[];
- if(/人工智能|制造|\bAI\b|AIGC/i.test(positive)){label='人工智能+制造';terms=['人工智能+制造']}
+ if(/国际油价|原油|布伦特|Brent|WTI|OPEC/i.test(positive)){label='国际油价动态';terms=['国际油价','原油价格','Brent原油','WTI原油','原油供需','原油库存','OPEC']}
+ else if(/人工智能|制造|\bAI\b|AIGC/i.test(positive)){label='人工智能+制造';terms=['人工智能+制造']}
  else if(/算力|芯片|适配/.test(positive)){label='国产算力';terms=['国产芯片','算力','适配']}
  else if(/政策|申报|实施安排/.test(positive)){label=positive.includes('新材料')?(positive.includes('广东')?'广东新材料政策':'新材料政策'):'某项政策';terms=[...(positive.includes('广东')?['广东']:[]),...(positive.includes('新材料')?['新材料']:[]),'政策发布','实施进展']}
  else if(/竞争对手|企业|公司|公告/.test(positive.replace(/企业官网/g,''))){label='某家竞争对手';terms=['竞争对手','产品发布','业务合作']}

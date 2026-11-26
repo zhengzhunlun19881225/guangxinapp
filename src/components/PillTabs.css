@@ -1,10 +1,17 @@
-/* Shared 26px category pills; the parent button keeps its 44px touch target. */
-.device .app-pill-label{
+/* Shared category pills and the visual gap between adjacent categories. */
+:root{--category-pill-gap:16px}
+:is(.device,.desktop-spec-panel) .app-pill-label{
  display:inline-flex;align-items:center;justify-content:center;gap:5px;
- box-sizing:border-box;height:26px;min-height:26px;padding:0 10px;
+ box-sizing:border-box;height:28px;min-height:28px;padding:0 10px;
  border:0;border-radius:999px;background:#f4f6f8;color:var(--color-secondary);
  font:400 14px/22px var(--font-app);white-space:nowrap;
 }
-.device button[aria-selected=true]>.app-pill-label{
- background:var(--color-brand-soft);color:var(--color-brand);font-weight:600;font-synthesis:weight;
+:is(.device,.desktop-spec-panel) button[aria-selected=true]>.app-pill-label{
+ background:#f4f6f8;color:var(--color-brand);font-weight:600;font-synthesis:weight;
+}
+:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking,.spec-adaptive-news) button[aria-selected=true]>.app-pill-label{
+ background:var(--color-brand-soft);color:var(--color-brand);font-weight:400;
+}
+:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking) .app-pill-label{
+ background:#f3f4f6;
 }

@@ -8,11 +8,14 @@ export default function OverlayScrollbars(){
  useEffect(()=>{
   const ids=new WeakMap<HTMLElement,string>(),active=new Map<HTMLElement,boolean>(),timers=new Map<HTMLElement,number>();let serial=0,frame=0;
   function measure(el:HTMLElement):Thumb[]{
-   // Shortcut carousels expose their position through the pagination bars.
-   if(el.classList.contains('shortcut-track')||el.classList.contains('portal-banner-track'))return [];
+   // Carousels and picker wheels already show position through their own controls.
+   if(el.matches('.shortcut-track,.portal-banner-track,.kpi-picker-wheel'))return [];
    const root=el===document.scrollingElement,r=root?{top:0,left:0,right:innerWidth,bottom:innerHeight}:el.getBoundingClientRect();
    let top=Math.max(0,r.top),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
    const device=el.closest('.device');
+   // The chat page uses gesture-only scrolling; do not render the custom
+   // scroll indicators over its carousel or page container while dragging.
+   if(device?.querySelector('.route-chat'))return [];
    if(device&&!el.closest('.modal-backdrop')){
     // Fixed navigation belongs outside the page's scroll indicator track.
     if(device.querySelector('.modal-backdrop'))return [];

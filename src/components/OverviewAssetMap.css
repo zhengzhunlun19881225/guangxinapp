@@ -1,0 +1,69 @@
+.overview-asset-map {
+  top: calc(1459px + var(--overview-after-financial-offset));
+  height: var(--asset-map-height);
+  padding: 16px 15px;
+}
+
+/* The 32px tabs extend 1.75px below the centered heading. */
+.overview-asset-map > header { margin-bottom: calc(var(--overview-heading-gap) - 1.75px); }
+.app-segmented-tabs.overview-asset-tabs {
+  width: 110px;
+  height: 32px;
+}
+
+.overview-asset-tabs > button {
+  height: 100%;
+  min-height: 0;
+  font: var(--type-body);
+}
+
+.overview-asset-zoom {
+  display: inline-flex;
+}
+
+.overview-asset-zoom > button {
+  display: grid;
+  place-items: center;
+  width: var(--overview-map-zoom-width);
+  height: var(--overview-map-zoom-height);
+  border: 1px solid #d9e1ed;
+  background: white;
+  color: var(--color-secondary);
+  font-size: 16px;
+}
+
+.overview-asset-zoom > button:first-child { border-radius: 7px 0 0 7px; }
+.overview-asset-zoom > button:last-child { border-radius: 0 7px 7px 0; }
+.overview-asset-zoom > button:disabled { color: #b5bac5; cursor: default; }
+.overview-asset-zoom > button:focus-visible { outline-offset: -2px; }
+
+.overview-asset-plot { position: relative; height: 260px; margin: 3px 0 12px; }
+.overview-asset-mainland { display: block; width: 100%; height: 100%; }
+.overview-asset-mainland path { stroke: white; stroke-width: .8; }
+.overview-asset-mainland text {
+  fill: var(--color-secondary);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font: 16px var(--font-app);
+}
+
+.overview-asset-inset { position: absolute; right: 9px; bottom: 4px; width: 52px; height: 77px; background: #fff; }
+.overview-asset-inset rect { fill: white; stroke: #ffd6ca; stroke-width: 1.5; }
+.overview-asset-inset path { fill: #ffebe4; stroke: #f5bba9; stroke-width: .5; }
+.overview-asset-inset path + path { fill: none; }
+.overview-asset-inset text { fill: var(--color-muted); text-anchor: middle; font: 14px var(--font-app); }
+
+.overview-asset-areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  column-gap: 16px;
+  margin: 0;
+}
+.overview-asset-areas dt { color: var(--color-secondary); font: var(--type-helper); }
+.overview-asset-areas dt span { white-space: nowrap; }
+.overview-asset-areas dd {
+  margin: 4px 0 0;
+  font: 600 18px/26px var(--font-app);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

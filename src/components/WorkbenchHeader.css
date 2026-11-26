@@ -1,0 +1,85 @@
+.workbench-header {
+  position: absolute;
+  inset: 44px 10px auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  color: var(--color-primary);
+}
+
+.workbench-header-avatar {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.workbench-header-person {
+  flex: 1;
+  min-width: 0;
+}
+
+.workbench-header-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+}
+
+.workbench-header-name h1 {
+  margin: 0;
+  font: 600 16px/24px var(--font-app);
+}
+
+.workbench-header-person p {
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-secondary);
+  font: var(--type-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench-role-select {
+  position: relative;
+  min-width: 44px;
+  font: 600 12px/22px var(--font-app);
+  color: var(--color-brand);
+}
+
+.workbench-role-select::before {
+  position: absolute;
+  inset: -11px 0;
+  content: '';
+}
+
+.workbench-role-select span {
+  display: block;
+  border-radius: 5px;
+  padding-inline: 7px;
+  background: rgb(255 255 255 / 64%);
+  white-space: nowrap;
+}
+
+.workbench-header-search {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.device[data-pad] .workbench-header {
+  position: relative;
+  inset: auto;
+  grid-area: heading;
+  margin-top: -10px;
+}
+
+.device[data-pad] .workbench-header-search {
+  border-radius: 10px;
+  background: rgb(255 255 255 / 69%);
+}

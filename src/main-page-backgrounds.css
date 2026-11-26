@@ -3,7 +3,7 @@
   --main-header-background: url('/assets/ui/main-header-background.png');
 }
 
-.route-workbench :is([data-node-id="0:6660"],[data-node-id="0:6666"]),
+:is(.route-workbench,.route-workbench2) :is([data-node-id="0:6660"],[data-node-id="0:6666"]),
 :is(.route-portal-leader,.route-portal-manager,.route-portal-staff) [data-node-id="0:8625"],
 .route-portal-overview [data-node-id="0:6161"],
 .route-im [data-node-id="0:5935"],
@@ -13,7 +13,7 @@
   mask-image: none;
 }
 
-.route-workbench :is([data-node-id="0:6661"],[data-node-id="0:6667"]),
+:is(.route-workbench,.route-workbench2) :is([data-node-id="0:6661"],[data-node-id="0:6667"]),
 :is(.route-portal-leader,.route-portal-manager,.route-portal-staff) [data-node-id="0:8626"],
 .route-portal-overview [data-node-id="0:6161"] > img,
 .route-im [data-node-id="0:5936"],

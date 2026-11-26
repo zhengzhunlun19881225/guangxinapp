@@ -1,0 +1,60 @@
+.reform-cockpit {
+  top: calc(var(--overview-project-top) + var(--investment-offset));
+  height: var(--reform-cockpit-height);
+  padding-inline: 15px;
+}
+
+.reform-indicators {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  margin: 0;
+  text-align: center;
+}
+
+.reform-indicator {
+  position: relative;
+  min-width: 0;
+}
+
+.reform-indicator:nth-child(-n + 3) {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5e9f1;
+}
+
+.reform-indicator:nth-child(n + 4) {
+  padding-top: 17px;
+}
+
+.reform-indicator dt {
+  color: var(--color-muted);
+  font: var(--type-helper);
+}
+
+.reform-indicator dd {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 3px;
+  margin: 6px 0 0;
+  font: 600 22px/28px var(--font-app);
+  font-variant-numeric: tabular-nums;
+}
+
+.reform-indicator dd > span {
+  font: var(--type-helper);
+  color: var(--color-secondary);
+}
+
+.reform-indicator:not(:nth-child(3n))::after {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 1px;
+  height: 22px;
+  background: #e5e9f1;
+  content: '';
+}
+
+.reform-indicator:nth-child(-n + 3)::after {
+  bottom: 20px;
+}

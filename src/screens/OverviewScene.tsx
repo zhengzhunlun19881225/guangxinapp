@@ -1,9 +1,11 @@
-import LeaderScenePortalToggle from "./LeaderScenePortalToggle";
-import {useState} from 'react';
+import {lazy, Suspense, useState} from 'react';
 import './OverviewPanels.css';
 import {PortalMetricIcon} from '../components/PortalMetricIcon';
 import ProvinceTaxMap from '../components/ProvinceTaxMap';
+import FinancialIndicators from '../components/FinancialIndicators';
+import OverviewKpiFilters, {OverviewCompanyPicker, OverviewDatePicker, kpiCompanies, type KpiQuery} from '../components/OverviewKpiFilters';
 import {SceneAction, type SceneProps} from "../components/SceneAction";
+const OverviewAssetMap = lazy(() => import('../components/OverviewAssetMap'));
 const img16 = "/assets/figma/4dc3ca59-148f-4acf-b8df-319a15b7a230.png";
 const img = "/assets/figma/36d6688f-7c35-477f-80ea-9b8e46245635.svg";
 const imgBattery = "/assets/figma/1531f7e7-26b6-49ad-8147-6cd732742a0b.svg";
@@ -21,11 +23,21 @@ const imgVector7 = "/assets/figma/b5b9ad7a-8502-4bfc-a46d-0b50e42d4a14.svg";
 const imgVector8 = "/assets/figma/cfc02293-5171-4e93-b633-c270756a00f1.svg";
 const img17 = "/assets/figma/95887570-82a2-4608-a02a-6fa3fa63c326.svg";
 const img19 = "/assets/figma/c938b0c9-e325-41d8-a8f4-bf44c88471bc.svg";
+const taxCompanies = ['广新研究院', ...kpiCompanies, '全部企业', '集团合并', '广新集团', '广东省广新控股集团有限公司'];
 
-export default function OverviewScene({onAction,filters}: SceneProps) {
+export default function OverviewScene({onAction}: SceneProps) {
   const [taxTab,setTaxTab]=useState<'trend'|'actual'>('trend');
+  const [kpiQuery, setKpiQuery] = useState<KpiQuery>({company: '印尼广青德', year: 2026, month: 1});
+  const [taxCompany, setTaxCompany] = useState('广新研究院');
+  const [taxYear, setTaxYear] = useState(2026);
+  // These cards use demo figures. Adjust the existing sample amounts for the selected period and company.
+  const demoFactor = (1 - Math.abs(kpiQuery.year - 2026) * .08)
+    * (1 + (kpiQuery.month - 1) * .015)
+    * (.65 + kpiCompanies.indexOf(kpiQuery.company) * .07);
+  const formatKpi = (amount: number) => (amount * demoFactor)
+    .toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   return (
-    <div className="bg-[#f5f5f5] relative size-full" data-node-id="0:6156" data-name="我的门户-领导1">
+    <div className="overview-scene bg-[#f5f5f5] relative size-full" data-node-id="0:6156" data-name="我的门户-领导1">
       <div className="absolute h-[1580px] left-0 overflow-clip top-0 w-[375px]" data-node-id="0:6157" data-name="背景">
         <div className="-translate-y-1/2 absolute h-[1580px] left-0 shadow-[0px_0px_34px_0px_rgba(0,0,0,0.12)] top-1/2 w-[375px]" data-node-id="0:6159" style={{ backgroundImage: "linear-gradient(180deg, rgb(255, 229, 229) 0%, rgb(253, 234, 234) 26.746%, rgb(247, 247, 247) 40.36%, rgb(247, 247, 247) 100%)" }} data-name="PhoneShellContainer" />
         <div className="absolute contents left-0 top-[0.18px]" data-node-id="0:6160" data-name="TopHeaderSection">
@@ -57,136 +69,68 @@ export default function OverviewScene({onAction,filters}: SceneProps) {
           </div>
         </div>
       </div>
-      <div className="portal-toggle-position"><LeaderScenePortalToggle onAction={onAction} active="portal-overview"/></div>
+
       <div className="portal-content-shift">
-      <div className="absolute left-[237px] size-[123px] top-[81px]" data-node-id="0:6181" data-name="位图">
-        <img alt="" className="absolute inset-0 max-w-none object-bottom pointer-events-none size-full" src="/assets/portal-background/overview-chart.png" />
-      </div>
+
       <div className="absolute contents left-[10px] top-[146px]" data-node-id="0:6190" data-name="编组 27备份">
-        <div className="absolute h-[298px] left-[10px] overflow-clip top-[146px] w-[355px]" data-node-id="0:6191" data-name="编组 7">
-          <div className="absolute h-[298px] left-0 overflow-clip top-0 w-[355px]" data-node-id="0:6192" data-name="SectionOverview备份">
-            <div className="absolute backdrop-blur-[3.997px] bg-[rgba(255,255,255,0.94)] border border-solid border-white h-[298px] left-0 rounded-[14px] shadow-[0px_2px_6px_0px_rgba(200,215,235,0.3)] top-0 w-[355px]" data-node-id="0:6193" data-name="SectionOverview" />
-            <div className="absolute h-[229px] left-[15px] overflow-clip top-[55px] w-[325px]" data-node-id="0:6194" data-name="编组 8">
-              <div className="absolute h-[229px] left-0 overflow-clip top-0 w-[325px]" data-node-id="0:6195" data-name="Margin">
+        <div className="overview-kpi-card absolute left-[10px] overflow-clip top-[146px] w-[355px]" data-node-id="0:6191" data-name="编组 7">
+          <div className="absolute inset-0 overflow-clip" data-node-id="0:6192" data-name="SectionOverview备份">
+            <div className="absolute inset-0 backdrop-blur-[3.997px] bg-[rgba(255,255,255,0.94)] border border-solid border-white rounded-[14px] shadow-[0px_2px_6px_0px_rgba(200,215,235,0.3)]" data-node-id="0:6193" data-name="SectionOverview" />
+            <div className="overview-kpi-body absolute left-[15px] w-[325px]" data-node-id="0:6194" data-name="编组 8">
+              <div data-node-id="0:6195" data-name="Margin">
                 <div className="absolute contents left-0 top-0" data-node-id="0:6196" data-name="Background">
-                  <div className="absolute h-[229px] left-0 overflow-clip top-0 w-[325px]" data-node-id="0:6197" data-name="编组 10">
-                    <div className="absolute bg-[#fef2f2] left-0 rounded-[12px] size-[36px] top-0" data-node-id="0:6198" data-name="Background" />
-                    <div className="absolute inset-[4.37%_91.32%_88.82%_2.77%]" data-node-id="0:6201" data-name="形状">
-                      <PortalMetricIcon kind="revenue" className="overview-metric-icon"/>
+                  <div className="overview-kpi-metrics" data-node-id="0:6197" data-name="编组 10">
+                    <div className="overview-metric-grid">
+                      {([
+                        {kind: 'revenue', label: '当月营业收入 (万元)', amount: 345.67, valueNode: '0:6203'},
+                        {kind: 'profit', label: '利润总额(亿元)', amount: 345.67, valueNode: '0:6217'},
+                        {kind: 'assets', label: '资产总额(亿元)', amount: 5678.90, valueNode: '0:6210'},
+                        {kind: 'net', label: '净利润(亿元)', amount: 123.45, valueNode: '0:6224'},
+                      ] as const).map(({kind, label, amount, valueNode}) => <div key={kind} className="overview-metric">
+                        <span className="overview-metric-tile" data-kind={kind}>
+                          <PortalMetricIcon kind={kind} className="overview-metric-icon"/>
+                        </span>
+                        <div>
+                          {kind === 'revenue'
+                            ? <SceneAction onAction={onAction} action={{type: 'detail', value: label}} className="overview-metric-label app-type-helper">{label}</SceneAction>
+                            : <div className="overview-metric-label app-type-helper">{label}</div>}
+                          <strong data-node-id={valueNode} className="app-type-page">{formatKpi(amount)}</strong>
+                        </div>
+                      </div>)}
                     </div>
-                    <p className="[word-break:break-word] absolute font-app  left-[48px] not-italic text-[var(--color-primary)]  top-[18px] whitespace-nowrap app-type-page" data-node-id="0:6203">{(345.67 * (filters?.factor ?? 1)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>
-                    <SceneAction onAction={onAction} action={{"type": "detail", "value": "当月营业收入 (万元)"}} className="[word-break:break-word] absolute font-app  left-[48px] not-italic text-[var(--color-muted)]  top-px whitespace-nowrap app-type-helper" data-node-id="0:6204">
-                      当月营业收入 (万元)
-                    </SceneAction>
-                    <div className="absolute bg-[#eff6ff] left-0 rounded-[12px] size-[36px] top-[54px]" data-node-id="0:6205" data-name="Background" />
-                    <div className="absolute inset-[27.95%_91.32%_65.24%_2.77%]" data-node-id="0:6208" data-name="形状">
-                      <PortalMetricIcon kind="assets" className="overview-metric-icon"/>
-                    </div>
-                    <p className="[word-break:break-word] absolute font-app  left-[48px] not-italic text-[var(--color-primary)]  top-[72px] whitespace-nowrap app-type-page" data-node-id="0:6210">{(5678.90 * (filters?.factor ?? 1)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>
-                    <p className="[word-break:break-word] absolute font-app  left-[48px] not-italic text-[var(--color-secondary)]  top-[55px] whitespace-nowrap app-type-secondary" data-node-id="0:6211">
-                      资产总额(亿元)
-                    </p>
-                    <div className="absolute bg-[#fff7ed] left-[192px] rounded-[12px] size-[36px] top-0" data-node-id="0:6212" data-name="Background" />
-                    <div className="absolute inset-[4.37%_32.25%_88.82%_61.85%]" data-node-id="0:6215" data-name="形状">
-                      <PortalMetricIcon kind="profit" className="overview-metric-icon"/>
-                    </div>
-                    <p className="[word-break:break-word] absolute font-app  left-[240px] not-italic text-[var(--color-primary)]  top-[18px] whitespace-nowrap app-type-page" data-node-id="0:6217">{(345.67 * (filters?.factor ?? 1)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>
-                    <p className="[word-break:break-word] absolute font-app  left-[240px] not-italic text-[var(--color-muted)]  top-px whitespace-nowrap app-type-helper" data-node-id="0:6218">
-                      利润总额(亿元)
-                    </p>
-                    <div className="absolute bg-[#e8ffea] left-[192px] rounded-[12px] size-[36px] top-[54px]" data-node-id="0:6219" data-name="Background" />
-                    <div className="absolute inset-[27.95%_32.25%_65.24%_61.85%]" data-node-id="0:6222" data-name="形状">
-                      <PortalMetricIcon kind="net" className="overview-metric-icon"/>
-                    </div>
-                    <p className="[word-break:break-word] absolute font-app  left-[240px] not-italic text-[var(--color-primary)]  top-[72px] whitespace-nowrap app-type-page" data-node-id="0:6224">{(123.45 * (filters?.factor ?? 1)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>
-                    <p className="[word-break:break-word] absolute font-app  left-[240px] not-italic text-[var(--color-secondary)]  top-[55px] whitespace-nowrap app-type-secondary" data-node-id="0:6225">
-                      净利润(亿元)
-                    </p>
-                    <div className="absolute bg-[#fafafa] inset-[47.6%_0_0_0] rounded-[12px]" data-node-id="0:6226" data-name="矩形" />
-                    <p className="-translate-x-1/2 [word-break:break-word] absolute font-app  left-[48px] not-italic text-[var(--color-muted)]  text-center top-[121px] whitespace-nowrap app-type-helper" data-node-id="0:6227">
-                      净资产收益率
-                    </p>
-                    <p className="[word-break:break-word] absolute font-app  left-[115px] not-italic text-[var(--color-muted)]  top-[121px] whitespace-nowrap app-type-helper" data-node-id="0:6228">
-                      营业收入现金比率
-                    </p>
-                    <div className="[word-break:break-word] absolute inset-[63.32%_44.18%_30.35%_44%] overflow-clip text-[var(--color-primary)] text-center whitespace-nowrap" data-node-id="0:6229" data-name="编组 19">
-                      <p className="-translate-x-1/2 absolute font-app  left-[calc(50%-4.21px)] not-italic  top-0 app-type-body" data-node-id="0:6230">
-                        11.2
-                      </p>
-                      <p className="-translate-x-1/2 absolute font-app font-normal  left-[calc(50%+15.71px)]  top-[2.5px] app-type-helper" data-node-id="0:6231" style={{ fontVariationSettings: '"wdth" 100' }}>
-                        %
-                      </p>
-                    </div>
-                    <div className="[word-break:break-word] absolute inset-[63.32%_79.26%_30.35%_8.92%] overflow-clip text-[var(--color-primary)] text-center whitespace-nowrap" data-node-id="0:6232" data-name="编组 22">
-                      <p className="-translate-x-1/2 absolute font-app  left-[calc(50%-4.21px)] not-italic  top-0 app-type-body" data-node-id="0:6233">
-                        11.2
-                      </p>
-                      <p className="-translate-x-1/2 absolute font-app font-normal  left-[calc(50%+15.71px)]  top-[2.5px] app-type-helper" data-node-id="0:6234" style={{ fontVariationSettings: '"wdth" 100' }}>
-                        %
-                      </p>
-                    </div>
-                    <p className="[word-break:break-word] absolute font-app  left-[247px] not-italic text-[var(--color-muted)]  top-[121px] whitespace-nowrap app-type-helper" data-node-id="0:6235">
-                      资产负债率
-                    </p>
-                    <div className="[word-break:break-word] absolute inset-[78.17%_74.46%_5.9%_3.69%] overflow-clip whitespace-nowrap" data-node-id="0:6236" data-name="编组 26">
-                      <p className="absolute font-app  left-0 not-italic text-[var(--color-muted)]  top-0 app-type-helper" data-node-id="0:6237">
-                        研发投入强度
-                      </p>
-                      <div className="absolute inset-[60.27%_23.35%_0_22.54%] overflow-clip text-[var(--color-primary)] text-center" data-node-id="0:6238" data-name="编组 24">
-                        <p className="-translate-x-1/2 absolute font-app  left-[calc(50%-3.71px)] not-italic  top-0 app-type-body" data-node-id="0:6239">
-                          26.2
-                        </p>
-                        <p className="-translate-x-1/2 absolute font-app font-normal  left-[calc(50%+15.71px)]  top-[2.5px] app-type-helper" data-node-id="0:6240" style={{ fontVariationSettings: '"wdth" 100' }}>
-                          %
-                        </p>
-                      </div>
-                    </div>
-                    <div className="[word-break:break-word] absolute font-app inset-[78.17%_34.46%_6.11%_39.08%] not-italic overflow-clip whitespace-nowrap" data-node-id="0:6241" data-name="编组 23">
-                      <p className="absolute  left-0 text-[var(--color-muted)]  top-0 app-type-helper" data-node-id="0:6242">{`全员劳动生产率 `}</p>
-                      <p className="-translate-x-1/2 absolute  left-[calc(50%-3.5px)] text-[var(--color-primary)]  text-center top-[22px] app-type-body" data-node-id="0:6243">
-                        22.1
-                      </p>
-                    </div>
-                    <div className="[word-break:break-word] absolute inset-[63.32%_9.41%_30.35%_80.15%] overflow-clip text-[var(--color-primary)] text-center whitespace-nowrap" data-node-id="0:6244" data-name="编组 18">
-                      <p className="-translate-x-1/2 absolute font-app  left-[calc(50%-6.46px)] not-italic  top-0 app-type-body" data-node-id="0:6245">
-                        1.2
-                      </p>
-                      <p className="-translate-x-1/2 absolute font-app font-normal  left-[calc(50%+13.46px)]  top-[2.5px] app-type-helper" data-node-id="0:6246" style={{ fontVariationSettings: '"wdth" 100' }}>
-                        %
-                      </p>
-                    </div>
-                    <p className="-translate-x-1/2 [word-break:break-word] absolute font-app font-normal  left-[calc(50%+23px)] text-[var(--color-primary)]  text-center top-[202px] whitespace-nowrap app-type-helper" data-node-id="0:6247" style={{ fontVariationSettings: '"wdth" 100' }}>
-                      %
-                    </p>
-                    <div className="absolute bg-[#ebeef5] h-[16px] left-[102px] top-[144px] w-px" data-node-id="0:6248" data-name="分割线备份 9" />
-                    <div className="absolute bg-[#ebeef5] h-[16px] left-[227px] top-[144px] w-px" data-node-id="0:6249" data-name="分割线备份 12" />
-                    <div className="absolute bg-[#ebeef5] h-[18px] left-[102px] top-[197px] w-px" data-node-id="0:6250" data-name="分割线备份 14" />
-                    <div className="absolute bg-[#ebeef5] h-[18px] left-[227px] top-[197px] w-px" data-node-id="0:6251" data-name="分割线备份 13" />
+                    <dl className="overview-ratios" data-node-id="0:6226">
+                      {[
+                        ['净资产收益率', '11.2'],
+                        ['营业收入现金比率', '11.2'],
+                        ['资产负债率', '1.2'],
+                        ['研发投入强度', '26.2'],
+                        ['全员劳动生产率', '22.1'],
+                      ].map(([label, value]) => <div key={label} className="overview-ratio">
+                        <dt>{label}</dt>
+                        <dd><strong>{value}</strong><span>%</span></dd>
+                      </div>)}
+                    </dl>
                   </div>
                 </div>
               </div>
-              <div className="absolute h-[37px] left-[48px] overflow-clip top-px w-[107px]" data-node-id="0:6252" data-name="Container">
-                <div className="absolute contents left-0 top-[17px]" data-node-id="0:6253" data-name="Paragraph" />
-                <div className="absolute contents left-0 top-0" data-node-id="0:6254" data-name="Container" />
-              </div>
             </div>
-            <div className="absolute h-[26px] left-[15px] overflow-clip top-[14.25px] w-[325px]" data-node-id="0:6255" data-name="Section Header">
-              <div className="absolute h-[26px] left-0 overflow-clip top-0 w-[325px]" data-node-id="0:6256" data-name="Heading 2:margin">
-                <div className="absolute h-[23px] left-[21px] top-[1.75px] w-[96px]" data-node-id="0:6257" data-name="Heading 2:margin" />
-                <SceneAction onAction={onAction} action={{"type": "detail", "value": "一利五率+营收/利润"}} className="[word-break:break-word] absolute font-app  left-[13px] not-italic text-[var(--color-primary)]  top-[2px] whitespace-nowrap app-type-module" data-node-id="0:6258">
+            <header className="overview-kpi-header" data-node-id="0:6255">
+              <div className="overview-kpi-heading">
+                <span aria-hidden="true" className="overview-kpi-accent" data-node-id="0:6259"/>
+                <SceneAction onAction={onAction} action={{type: 'detail', value: '一利五率+营收/利润'}} className="app-type-module" data-node-id="0:6258">
                   一利五率+营收/利润
                 </SceneAction>
-                <div className="-translate-y-1/2 absolute bg-gradient-to-t from-[#ffa938] h-[14px] left-0 rounded-[9793.893px] shadow-[0px_2px_8px_0px_rgba(255,0,0,0.28)] to-[#ff4e1d] top-[calc(50%+1px)] w-[5px]" data-node-id="0:6259" data-name="Gradient" />
-                
               </div>
-            </div>
+              <OverviewKpiFilters value={kpiQuery} onChange={setKpiQuery}/>
+            </header>
           </div>
         </div>
       </div>
-      <div className="absolute h-[291px] left-[10px] overflow-clip top-[454px] w-[355px]" data-node-id="0:6271" data-name="编组 3">
+      <FinancialIndicators/>
+      <div className="overview-tax-card absolute h-[291px] left-[10px] overflow-clip w-[355px]" data-node-id="0:6271" data-name="编组 3">
         <div className="absolute backdrop-blur-[3.997px] bg-[rgba(255,255,255,0.9)] border border-solid border-white h-[291px] left-0 rounded-[16px] shadow-[0px_4px_20px_0px_rgba(200,215,235,0.3)] top-0 w-[355px]" data-node-id="0:6272" data-name="col" />
         <div className="overview-tax-tabs" role="tablist" aria-label="纳税情况视图">
-          {([['trend','营业收入与整体税负趋势'],['actual','当月实缴税款情况']] as const).map(([value,label])=><button key={value} type="button" role="tab" id={'tax-tab-'+value} aria-selected={taxTab===value} aria-controls="tax-chart-panel" tabIndex={taxTab===value?0:-1} onClick={()=>setTaxTab(value)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?'trend':event.key==='End'?'actual':taxTab==='trend'?'actual':'trend';setTaxTab(next);document.getElementById('tax-tab-'+next)?.focus()}}>{label}</button>)}
+          {([['trend','营收与税负率'],['actual','实缴与税负率']] as const).map(([value,label])=><button key={value} type="button" role="tab" id={'tax-tab-'+value} aria-selected={taxTab===value} aria-controls="tax-chart-panel" tabIndex={taxTab===value?0:-1} onClick={()=>setTaxTab(value)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?'trend':event.key==='End'?'actual':taxTab==='trend'?'actual':'trend';setTaxTab(next);document.getElementById('tax-tab-'+next)?.focus()}}>{label}</button>)}
         </div>
         <div className="absolute inset-[0_55.49%_82.82%_5.35%] overflow-clip" data-node-id="0:6280" data-name="编组 20备份">
           <p className="[word-break:break-word] absolute font-app  left-[calc(50%-56.5px)] not-italic text-[var(--color-primary)]  top-[calc(50%-25px)] whitespace-nowrap mt-[13.0px]! app-type-module" data-node-id="0:6281">
@@ -194,14 +138,18 @@ export default function OverviewScene({onAction,filters}: SceneProps) {
           </p>
           <div className="-translate-y-1/2 absolute bg-gradient-to-t from-[#ffa938] h-[14px] left-0 rounded-[9793.893px] shadow-[0px_2px_8px_0px_rgba(255,0,0,0.28)] to-[#ff4e1d] top-[calc(50%+1px)] w-[5px]" data-node-id="0:6282" data-name="Gradient" />
         </div>
-        
+        <div className="overview-tax-range">
+          <OverviewCompanyPicker value={taxCompany} options={taxCompanies} onChange={setTaxCompany}/>
+          <OverviewDatePicker year={taxYear} onChange={setTaxYear}/>
+        </div>
+
         <div className={"absolute contents left-[15px] top-[113px] tax-chart-panel "+(taxTab==='actual'?'is-actual':'')} role="tabpanel" id="tax-chart-panel" aria-labelledby={'tax-tab-'+taxTab} data-node-id="0:6300" data-name="Top Metric summary tags">
           <div className="absolute contents left-[15px] top-[113px]" data-node-id="0:6301" data-name="编组 17">
             <div className="absolute contents left-[15px] top-[113px]" data-node-id="0:6302" data-name="编组 18">
               <div className="absolute h-[16px] left-[15px] overflow-clip top-[113px] w-[211px]" data-node-id="0:6303" data-name="编组 20">
                 <div className="-translate-y-1/2 absolute bg-gradient-to-b from-[#ff7338] h-[10px] left-0 rounded-[2px] to-[#ff4e1d] top-1/2 w-[10.118px]" data-node-id="0:6304" data-name="Background" />
                 <p className="[word-break:break-word] absolute font-app  left-[15px] not-italic text-[var(--color-secondary)]  top-[calc(50%-8px)] whitespace-nowrap app-type-secondary" data-node-id="0:6305">
-                  营业收入 (万元)
+                  {taxTab === 'actual' ? '实缴税金 (万元)' : '营业收入 (万元)'}
                 </p>
                 <div className="absolute inset-[0_0_0_53.55%] overflow-clip" data-node-id="0:6306" data-name="编组 10">
                   <div className="absolute bottom-[31.25%] left-0 top-[31.25%] w-[10.12px]" data-node-id="0:6309" data-name="形状结合">
@@ -212,7 +160,7 @@ export default function OverviewScene({onAction,filters}: SceneProps) {
                   </p>
                 </div>
               </div>
-              <div className="absolute h-[123.944px] left-[15px] overflow-clip top-[149px] w-[325px]" data-node-id="0:6311" data-name="编组 4">
+              <div className="overview-tax-plot absolute h-[123.944px] left-[15px] overflow-clip top-[149px] w-[325px]" data-node-id="0:6311" data-name="编组 4">
                 <div className="absolute inset-[4.03%_2.77%_95.56%_8%]" data-node-id="0:6312" data-name="Vector">
                   <div className="absolute inset-[-114.37%_0]">
                     <img alt="" className="block max-w-none size-full" src={imgVector} />
@@ -327,7 +275,8 @@ export default function OverviewScene({onAction,filters}: SceneProps) {
         </div>
       </div>
       <ProvinceTaxMap/>
-      <div className="absolute h-[320px] left-[10px] overflow-clip top-[1349px] w-[355px]" data-node-id="0:6484" data-name="编组 11备份 2">
+      <Suspense fallback={null}><OverviewAssetMap/></Suspense>
+      <div className="overview-innovation-card absolute h-[320px] left-[10px] overflow-clip top-[1699px] w-[355px]" data-node-id="0:6484" data-name="编组 11备份 2">
         <div className="absolute backdrop-blur-[3.997px] bg-[rgba(255,255,255,0.8)] border border-solid border-white inset-0 rounded-[16px] shadow-[0px_4px_20px_0px_rgba(200,215,235,0.3)]" data-node-id="0:6485" data-name="CARD 2.2: 集团重大科技创新项目实施进度 (4 Cols):shadow" />
         <div className="absolute inset-[0.31%_28.73%_84.06%_5.35%] overflow-clip" data-node-id="0:6486" data-name="编组 20备份 2">
           <SceneAction onAction={onAction} action={{"type": "detail", "value": "集团重大科技创新项目实施进度"}} className="[word-break:break-word] absolute font-app  left-[calc(50%-104px)] not-italic text-[var(--color-primary)]  top-[calc(50%-25px)] whitespace-nowrap mt-[13.0px]! app-type-module" data-node-id="0:6487">
@@ -450,25 +399,7 @@ export default function OverviewScene({onAction,filters}: SceneProps) {
         </div>
       </div>
       </div>
-      <div className="absolute h-[32px] left-[15px] overflow-clip top-[44px] w-[350px]" data-node-id="0:6641" data-name="编组 7">
-        <div className="absolute contents inset-[6.25%_91.43%_0_0]" data-node-id="0:6642" data-name="编组 5">
-          <div className="absolute contents inset-[6.25%_91.43%_0_0]" data-node-id="0:6643" data-name="编组 2">
-            <div className="absolute contents inset-[6.25%_91.43%_0_0]" data-node-id="0:6644" data-name="编组 15">
-              <div className="absolute inset-[6.25%_91.43%_0_0]" data-node-id="0:6645" data-name="椭圆形">
-                <img alt="" className="absolute block inset-0 max-w-none size-full" height="30" src={img16} width="30" />
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <div className="absolute contents inset-[15.63%_0_15.63%_93.71%]" data-node-id="0:6647" data-name="编组 17备份">
-          <div className="absolute contents inset-[15.63%_0_15.63%_93.71%]" data-node-id="0:6648" data-name="Clipped">
-            <div className="absolute inset-[18.9%_0.6%_22.18%_94.01%] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-1.051px_-1.047px] mask-size-[22px_22px]" data-node-id="0:6650" style={{ maskImage: `url("${img17}")` }} data-name="编组">
-              <img alt="" className="absolute block inset-0 max-w-none size-full" src={img19} />
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

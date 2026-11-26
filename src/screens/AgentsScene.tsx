@@ -1,5 +1,4 @@
 import {SceneAction, type SceneProps} from "../components/SceneAction";
-const img = "/assets/figma/af3c2cb2-3d4d-432e-b0a0-d3812bdd2c84.png";
 const imgGradient = "/assets/figma/2b50f122-57a2-4772-a8a3-83a432c46e6e.svg";
 const imgBattery = "/assets/figma/cea82b38-94de-40f6-8c9f-0c73f7b2f381.svg";
 const imgWifi = "/assets/figma/41f3a522-d31d-4c6c-aeef-3b978c058b5f.svg";
@@ -18,21 +17,6 @@ const img8 = "/assets/figma/c84274fa-0ad0-4f67-aec6-ac4942c022a1.svg";
 export default function AgentsScene({onAction}: SceneProps) {
   return (
     <div className="bg-white relative size-full" data-node-id="0:5540" data-name="智能体">
-      <div className="absolute flex h-[850px] items-center justify-center left-0 top-0 w-[375px]" data-node-id="0:5542">
-        <div className="-scale-y-100 flex-none rotate-180">
-          <div className="h-[850px] relative shadow-[0px_24px_48px_-12px_rgba(0,0,0,0.25)] w-[375px]" style={{ backgroundImage: "linear-gradient(90deg, rgb(246, 247, 249) 0%, rgb(246, 247, 249) 100%), linear-gradient(90deg, rgb(244, 245, 247) 0%, rgb(244, 245, 247) 100%), linear-gradient(90deg, rgb(255, 255, 255) 0%, rgb(255, 255, 255) 100%)" }} data-name="Html → Body → Main - PhoneShell (iPhone 14/15 规格模拟容器)" />
-        </div>
-      </div>
-      <div className="absolute h-[276.923px] left-0 mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-36px_-12px] mask-size-[447px_922px] top-0 w-[375px]" data-node-id="0:5543" style={{ backgroundImage: "url(\"data:image/svg+xml;utf8,<svg viewBox='0 0 375 276.92' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(38.942 0 0 28.812 318.75 27.692)'><stop stop-color='rgba(255,210,208,1)' offset='0'/><stop stop-color='rgba(255,233,231,1)' offset='0.35'/><stop stop-color='rgba(252,247,246,1)' offset='0.7'/><stop stop-color='rgba(247,248,250,1)' offset='1'/></radialGradient></defs></svg>\")", maskImage: `url("${imgGradient}")` }} data-name="Gradient" />
-      <div className="absolute flex h-[211px] items-center justify-center left-0 top-0 w-[375.238px]" data-node-id="0:5544">
-        <div className="-scale-y-100 flex-none rotate-180">
-          <div className="h-[211px] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-36px_-12px] mask-size-[447px_922px] opacity-40 relative w-[375.238px]" style={{ maskImage: `url("${imgGradient}")` }} data-name="位图">
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              <img alt="" className="absolute left-0 max-w-none size-full top-0" src={img} />
-            </div>
-          </div>
-        </div>
-      </div>
       <div className="absolute contents left-[15.5px] top-[16.5px]" data-node-id="0:5545" data-name="导航:30/状态栏StatusBar/黑色字备份 2">
         <div className="absolute h-[15px] left-[15.5px] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-51.5px_-28.5px] mask-size-[447px_922px] overflow-clip top-[16.5px] w-[344.828px]" data-node-id="0:5546" style={{ maskImage: `url("${imgGradient}")` }}>
           <div className="absolute h-[15px] left-0 overflow-clip right-0 top-0" data-node-id="0:5547" data-name="iPhone X/Status Bars/Status Bar (Black)">

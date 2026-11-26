@@ -10,25 +10,34 @@ export const recentFormNames=[
   '信息系统群组变更申请','业务进出口情况月报','纺织股份用车审批表',
 ];
 
-function FormButton({name,onAction}:{name:string}&SceneProps){
-  return <button className="recent-form-entry" title={name} onClick={()=>onAction({type:'recent-form',value:name})}>
-    <img src="/assets/workbench/spreadsheet.png" alt=""/><span>{name}</span>
-  </button>;
+export const workbench2RecentFormNames=[
+  '收款单位申请表C版','计算机设备报废申请','境外网络访问申请','续签劳动合同申请',
+  '广新集团宣传阵地申请','集团计算机设备报废申请','印章使用审批表','集团品牌LOGO项目申请',
+  '企业资金系统特权申请','资管系统租赁事项申请','广新集团计算机设备申请','事项反馈',
+];
+
+function FormEntry({name,variant='default'}:{name:string;variant?:'default'|'workbench2'}){
+  return <div className="recent-form-entry" title={name}>
+    {variant==='workbench2' ? <><img className="recent-form-sheet-icon" src="/assets/workbench/spreadsheet.png" alt=""/><img className="recent-form-document-icon" src="/assets/workbench/form-document.svg" alt=""/></> : <img src="/assets/workbench/spreadsheet.png" alt=""/>}
+    <span>{name}</span>
+  </div>;
 }
 
-export default function RecentForms({onAction}:SceneProps){
-  return <section className="work-recent-forms" aria-labelledby="recent-forms-heading">
+export default function RecentForms({onAction,variant='default'}:SceneProps & {variant?:'default'|'workbench2'}){
+  const names=variant==='workbench2'?workbench2RecentFormNames:recentFormNames;
+  return <section className={'work-recent-forms'+(variant==='workbench2'?' recent-forms-workbench2':'')} aria-labelledby="recent-forms-heading">
     <header><h2 id="recent-forms-heading"><img src="/assets/workbench/section-accent.png" alt=""/>最近使用表单</h2>
       <button onClick={()=>onAction({type:'recent-forms',value:'最近使用表单'})}>更多 ›</button></header>
-    <div className="recent-forms-grid">{recentFormNames.slice(0,5).map(name=><FormButton key={name} name={name} onAction={onAction}/>)}</div>
+    <div className="recent-forms-grid">{names.slice(0,variant==='workbench2'?12:5).map(name=><FormEntry key={name} name={name} variant={variant}/>)}</div>
   </section>;
 }
 
-export function RecentFormsList({onAction}:SceneProps){
+export function RecentFormsList({variant='default'}:SceneProps & {variant?:'default'|'workbench2'}){
   const [query,setQuery]=useState('');
-  const matches=recentFormNames.filter(name=>name.includes(query.trim()));
+  const names=variant==='workbench2'?workbench2RecentFormNames:recentFormNames;
+  const matches=names.filter(name=>name.includes(query.trim()));
   return <div className="recent-forms-list"><Search value={query} onChange={setQuery}/>
-    {matches.map(name=><FormButton key={name} name={name} onAction={onAction}/>)}
+    {matches.map(name=><FormEntry key={name} name={name} variant={variant}/>)}
     {!matches.length&&<p className="empty-state">未找到相关表单</p>}
   </div>;
 }

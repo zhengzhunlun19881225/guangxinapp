@@ -1,6 +1,6 @@
-.route-workbench [data-node-id="0:6656"] {height:100%}
-.route-workbench .work-recent-forms {
-  position:absolute;top:685px;left:10px;width:355px;height:320px;
+:is(.route-workbench,.route-workbench2) [data-node-id="0:6656"] {height:100%}
+:is(.route-workbench,.route-workbench2) .work-recent-forms {
+  height:320px;
   padding:0 17px;border:1px solid #fff;border-radius:16px;background:rgba(255,255,255,.8);
 }
 .work-recent-forms>header {
@@ -20,23 +20,80 @@
   background:#fff;border-radius:8px;text-align:left;font:var(--type-body);color:var(--color-primary);
 }
 .recent-form-entry>img {width:14px;height:18px;object-fit:contain;flex-shrink:0}
+.recent-form-entry>.recent-form-document-icon {display:none;width:18px;height:20px;color:#ff4d4f;object-fit:contain;flex-shrink:0}
 .recent-form-entry>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.recent-form-entry:hover {background:var(--color-brand-soft)}
-.recent-form-entry:active {background:#ffe5e5}
-.route-workbench .work-calendar {top:1015px}
 .recent-forms-list {display:flex;flex-direction:column;gap:10px}
 .recent-forms-list>.search-control {background:#f5f6fa;margin-bottom:4px}
 .recent-forms-list>.recent-form-entry {height:44px;padding:0 12px;background:#f7faff}
 
-.route-workbench .work-calendar{height:390px;padding:0 10px 12px;background:rgba(255,255,255,.8)}
+:is(.route-workbench,.route-workbench2) .work-calendar{height:390px;padding:0 10px 12px;background:rgba(255,255,255,.8)}
 .work-calendar .work-schedule-list{display:flex;flex-direction:column;gap:6px}
-.work-calendar .work-schedule-entry{display:flex;flex-direction:column;gap:4px;min-height:72px;height:auto;background:white;border-radius:14px;padding:8px;border:0;text-align:left;width:100%}
+.work-calendar .work-schedule-entry{display:flex;flex-direction:column;gap:4px;min-height:72px;height:auto;background:white;border-radius:16px;padding:8px;border:0;text-align:left;width:100%}
 .work-schedule-title{display:flex;align-items:flex-start;gap:10px;width:100%}
-.work-schedule-title time{font:var(--type-module);font-weight:500;flex-shrink:0;color:var(--color-primary)}
-.work-calendar .work-schedule-title strong{font:var(--type-body);font-weight:500;padding:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.work-schedule-title time{font:var(--type-module);font-weight:400;flex-shrink:0;color:var(--color-primary)}
+.work-calendar .work-schedule-title strong{font:var(--type-body);font-weight:400;padding:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .work-schedule-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--color-muted);font:var(--type-helper)}
 .work-schedule-meta>img{width:12px;height:12px;object-fit:cover;border-radius:50%}
 .work-schedule-meta b{font:var(--type-helper);color:var(--color-primary)}
 .work-schedule-status{padding:1px 5px;background:#f2f3f5;color:var(--color-muted);border-radius:3px;white-space:nowrap}
 .work-schedule-status.is-complete{color:var(--color-success);background:#e8f7ee}
 .work-schedule-empty{text-align:center;padding:22px;font:var(--type-helper);color:var(--color-muted)}
+
+/* The mobile workbench stacks its cards below the fixed-height heading area. */
+:is(.route-workbench,.route-workbench2):not(.pad-home) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 104px 10px 80px;
+  isolation: isolate;
+}
+
+:is(.route-workbench,.route-workbench2):not(.pad-home) > .scene-layer {
+  position: absolute;
+  inset: 0;
+  height: 100% !important;
+  z-index: -1;
+  pointer-events: none;
+}
+
+:is(.route-workbench,.route-workbench2):not(.pad-home) > :is(.shortcut-card, .work-todo, .work-recent-forms, .work-calendar, .work-daily-brief) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+}
+
+/* Workbench 2 uses the compact horizontal shortcut treatment from the reference. */
+.route-workbench2 .shortcut-horizontal .shortcut-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 0;
+}
+.route-workbench2 .shortcut-horizontal .shortcut-grid > .shortcut-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-inline: 8px;
+  text-align: left;
+}
+.route-workbench2 .shortcut-horizontal .shortcut-grid > .shortcut-item > span:not(.pc-app-icon) {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.route-workbench2 .recent-forms-workbench2 {
+  height: auto;
+  min-height: 320px;
+}
+.route-workbench2 .recent-forms-workbench2 .recent-forms-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 44px;
+  gap: 8px;
+}
+.route-workbench2 .recent-forms-workbench2 .recent-form-entry {
+  border-radius: 8px;
+}
+@container pad (min-width: 700px) {
+  .route-workbench2 .recent-forms-workbench2 .recent-form-sheet-icon {display:none}
+  .route-workbench2 .recent-forms-workbench2 .recent-form-document-icon {display:block}
+}

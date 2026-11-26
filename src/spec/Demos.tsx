@@ -1,11 +1,21 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {mascot,imageFor} from '../data';
 import CloseButton from '../components/CloseButton';
+import AppPatterns from './AppPatterns';
+import AppSelect from '../components/AppSelect';
+import AppNavBar,{NavBackIcon,NavMoreIcon} from '../components/AppNavBar';
+import SegmentedTabs from '../components/SegmentedTabs';
+import BannerDemo from './BannerDemo';
+import BadgeDemo from './BadgeDemo';
+import ActionSheetDemo from './ActionSheetDemo';
+import DialogDemo from './DialogDemo';
+import ToastDemo from './ToastDemo';
+import type {ToastVariant} from '../components/ToastMessage';
 export function SpecIcon({name,size=20}:{name:string;size?:number}){return <span aria-hidden="true" className="spec-icon" style={{width:size,height:size,maskImage:`url(/assets/spec/${name}.svg)`} as CSSProperties}/>}
-type Props={id:string;open:(type:string)=>void;message:(text:string,undo?:()=>void)=>void};
+type Props={id:string;open:(type:string)=>void;message:(text:string,undo?:()=>void,variant?:ToastVariant)=>void};
 const places:Record<string,string[]>={'广东省':['广州市','深圳市','佛山市'],'浙江省':['杭州市','宁波市'],'北京市':['北京市']};
 export default function SpecDemo({id,open,message}:Props){
- const [n,setN]=useState(0),[checked,setChecked]=useState(false),[text,setText]=useState(''),[selected,setSelected]=useState('全部');
+ const [n,setN]=useState(id==='tabbar'?2:0),[checked,setChecked]=useState(false),[text,setText]=useState(''),[selected,setSelected]=useState('全部');
  const [choices,setChoices]=useState<string[]>(['工作']),[busy,setBusy]=useState(false),[error,setError]=useState(false),[seconds,setSeconds]=useState(30);
  const [province,setProvince]=useState('广东省'),[city,setCity]=useState('广州市'),[files,setFiles]=useState<File[]>([]);
  const root=useRef<HTMLDivElement>(null),start=useRef({x:0,y:0}),pull=useRef(0),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
@@ -18,29 +28,31 @@ export default function SpecDemo({id,open,message}:Props){
  function loading(done?:()=>void){if(busy)return;setBusy(true);timer.current=setTimeout(()=>{setBusy(false);done?.()},700)}
  function refresh(){loading(()=>{setN(value=>value+1);setDistance(0);pull.current=0;message('列表已刷新')})}
  const iconButton=(name:string,label:string,action:()=>void)=><button className="spec-iconbutton" type="button" aria-label={label} onClick={action}><SpecIcon name={name}/></button>;
- const segments=(options:string[],value=selected,change=setSelected)=><div className="spec-segments" role="group">{options.map(option=><button key={option} aria-pressed={value===option} onClick={()=>change(option)}>{option}</button>)}</div>;
+ const segments=(options:string[],value=selected,change=setSelected,className='')=><div className={'spec-segments '+className} role="group">{options.map(option=><button key={option} aria-pressed={value===option} onClick={()=>change(option)}>{option}</button>)}</div>;
  const button=(label:string,kind='primary',action=()=>message('已选择'+label))=><button className={'spec-button spec-button-'+kind} onClick={action}>{label}</button>;
  const options=['工作','学习','生活'];
  switch(id){
+  case 'bubble-tips':return <div className="spec-bubble-grid">{[['bottom-left','气泡左侧指向'],['bottom-right','气泡右侧指向'],['top-left','气泡左上指向'],['top-right','气泡右上指向'],['bottom-center','气泡居中指向']].map(([direction,label])=><div className={'spec-bubble spec-bubble-'+direction} key={direction}>{label}</div>)}</div>;
+  case 'system-grid':case 'common-shortcuts':case 'poster-cases':case 'chat-composer':case 'daily-brief':case 'adaptive-news':case 'follow-settings':return <AppPatterns id={id} message={message}/>;
   case 'close':return <div className="spec-close-demo app-close-surface"><header><h3>弹窗标题</h3><CloseButton aria-label="关闭按钮示例" onClick={()=>message('统一关闭按钮 · 30px 圆底 / 20px 图标 / 44px 热区 / 12px 边距')}/></header></div>;
   case 'icons':return <div className="spec-icon-grid">{['Search','CalendarDays','Clock','Bell','MapPin','UsersRound','Home','MessageCircle'].map(name=><button key={name} onClick={()=>message(name+' · 20px 线性图标')}><SpecIcon name={name}/><small>{name}</small></button>)}</div>;
-  case 'radius':return <div className="spec-token-grid">{[8,12,16,22].map(value=><div key={value} style={{borderRadius:value}}>圆角<br/><b>{value}px</b></div>)}</div>;
+  case 'radius':return <div className="spec-token-grid">{[8,16,22,999].map(value=><div key={value} style={{borderRadius:value}}>圆角<br/><b>{value===999?'胶囊':value+'px'}</b></div>)}</div>;
   case 'shadow':return <div className="spec-elevations">{['卡片','悬浮','弹层'].map((label,index)=><div key={label} className={'spec-elevation-'+index}>{label}</div>)}</div>;
   case 'spacing':return <div className="spec-space-list">{[4,8,12,16,20,24,32].map(value=><div key={value}><code>{value}px</code><span style={{width:value*6}}/></div>)}</div>;
   case 'divider':return <div className="spec-list"><div>完整分割线</div><hr/><div>缩进分割线</div><hr className="spec-divider-inset"/><div>分组内容</div></div>;
   case 'skeleton':return <><div className="spec-skeleton" aria-label={checked?'加载完成':'内容加载中'} aria-busy={!checked}>{checked?<><img src={mascot} alt="小新"/><div><strong>欢迎使用广智新</strong><p>内容已加载完成</p></div></>:<><span className="spec-skeleton-avatar"/><div><span/><span/><span/></div></>}</div>{button(checked?'重新加载':'展示加载完成','secondary',()=>setChecked(!checked))}</>;
-  case 'navbar':return <div className="spec-navbar">{iconButton('ChevronLeft','返回示例',()=>message('返回上一级'))}<strong>页面标题</strong>{iconButton('MoreHorizontal','导航更多',()=>open('actionsheet'))}</div>;
-  case 'tabbar':return <nav className="spec-tabbar" aria-label="主导航示例">{['首页','工作台','消息','我的'].map((label,index)=><button aria-current={n===index?'page':undefined} key={label} onClick={()=>setN(index)}><SpecIcon name={['Home','Layers','MessageCircle','UserRound'][index]}/><span>{label}</span></button>)}</nav>;
+  case 'navbar':return <AppNavBar className="spec-navbar" title="页面标题" left={<button aria-label="返回示例" onClick={()=>message('返回上一级')}><NavBackIcon/></button>} right={<button aria-label="导航更多" onClick={()=>open('actionsheet')}><NavMoreIcon/></button>}/>;
+  case 'tabbar':return <nav className="spec-tabbar" aria-label="主导航示例">{['小新AI','工作台','广新门户','IM','我的'].map((label,index)=>{const active=n===index,base=['','nav-workbench','nav-portal','nav-im','nav-profile'][index],file=base+(active&&index>0&&index<4?'-active':'')+'.svg';return <button aria-current={active?'page':undefined} key={label} onClick={()=>setN(index)}>{index===0?<img className="spec-nav-mascot" src="/assets/ui/xiaoxin-nav.png" alt=""/>:index===3&&active?<img className="spec-nav-icon" src={'/assets/ui/'+file} alt=""/>:<span className="spec-nav-icon" aria-hidden="true" style={{maskImage:`url(/assets/ui/${file})`}}/>}<span>{label}</span></button>})}</nav>;
   case 'tabs':return <><div className="spec-tabs" role="tablist" aria-label="内容分类">{['全部','待办','已办'].map(label=><button role="tab" aria-selected={selected===label} key={label} onClick={()=>setSelected(label)}>{label}</button>)}</div><p className="spec-demo-note">当前内容：{selected}</p></>;
   case 'drawer':return button('打开侧边菜单','secondary',()=>open('drawer'));
   case 'indexbar':return <div className="spec-indexbar"><div ref={root} className="spec-index-content">{['A','B','C','D'].map((letter,index)=><section data-letter={letter} key={letter}><h4>{letter}</h4><p>{['安娜','白露','陈丽','董巧现'][index]}</p><p>{['安宁','白宇','常琼艳','董晓'][index]}</p></section>)}</div><nav aria-label="通讯录字母索引">{['A','B','C','D'].map(letter=><button key={letter} onClick={()=>{const target=root.current?.querySelector<HTMLElement>('[data-letter="'+letter+'"]');if(target&&root.current)root.current.scrollTop=target.offsetTop-root.current.offsetTop;setSelected(letter)}} aria-current={selected===letter?'true':undefined}>{letter}</button>)}</nav></div>;
   case 'backtop':return button('返回页面顶部','secondary',()=>document.querySelector('.device-scroll')?.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}));
-  case 'scrollnav':return <><div className="spec-scrollnav">{['常用','办公','人事','财务','服务'].map(label=><button key={label} aria-pressed={selected===label} onClick={()=>setSelected(label)}>{label}</button>)}</div><p className="spec-demo-note">{selected==='全部'?'常用':selected} · 对应分类内容</p></>;
-  case 'segmented':return <>{segments(['列表','日历'],selected==='全部'?'列表':selected)}<p className="spec-demo-note">{selected==='全部'?'列表':selected}视图</p></>;
+  case 'scrollnav':return <><div className="spec-scrollnav" role="tablist" aria-label="滚动分类示例">{['常用','办公','人事','财务','服务'].map(label=><button role="tab" key={label} aria-selected={(selected==='全部'?'常用':selected)===label} onClick={()=>setSelected(label)}><span className="app-pill-label">{label}</span></button>)}</div><p className="spec-demo-note">{selected==='全部'?'常用':selected} · 对应分类内容</p></>;
+  case 'segmented':return <div className="spec-header-toggle-demo">{segments(['总体情况','综合资讯'],selected==='全部'?'综合资讯':selected,setSelected,'spec-portal-segments')}{segments(['IM','通讯录'],text||'IM',setText)}</div>;
   case 'button-types':return <div className="spec-button-grid">{button('主按钮')}{button('次要按钮','secondary')}{button('文字按钮','text')}{button('幽灵按钮','ghost')}{button('危险按钮','danger',()=>open('dialog'))}{button('普通按钮','plain')}</div>;
   case 'button-states':return <div className="spec-button-grid"><button className="spec-button spec-button-primary" disabled={busy} onClick={()=>loading(()=>message('操作成功'))}>{busy?<><SpecIcon name="LoaderCircle"/>加载中</>:'点击加载'}</button><button disabled className="spec-button spec-button-primary">禁用按钮</button>{button('模拟报错','ghost',()=>{setError(!error)})}{error&&<p className="spec-error" role="alert">提交失败，请重试</p>}</div>;
   case 'floating':return <div className="spec-floating-stage"><span>新建日程</span><button className="spec-fab" aria-label="悬浮新建" onClick={()=>message('已点击新建入口')}><SpecIcon name="Plus" size={28}/></button></div>;
-  case 'button-group':return <>{segments(['按日','按周','按月'],selected==='全部'?'按日':selected)}<div className="spec-button-grid">{button('取消','secondary')}{button('确认')}</div></>;
+  case 'button-group':return <><SegmentedTabs label="分段切换示例" value={selected==='全部'?'按日':selected} onChange={setSelected} options={['按日','按周','按月'].map(value=>({value,label:value}))}/><div className="spec-button-grid">{button('取消','secondary')}{button('确认')}</div></>;
   case 'iconbutton':return <div className="spec-row">{iconButton('Search','图标搜索',()=>message('搜索'))}{iconButton('Plus','图标新增',()=>message('新增'))}{iconButton('MoreHorizontal','图标更多',()=>open('actionsheet'))}<span className="spec-demo-note">视觉 20px · 热区 44px</span></div>;
   case 'input':return <label className="spec-input-label">姓名<div className="spec-input-wrap"><input aria-label="示例姓名" placeholder="请输入姓名" value={text} onChange={event=>setText(event.target.value)}/>{text&&iconButton('X','清空姓名',()=>setText(''))}</div></label>;
   case 'textarea':return <label className="spec-input-label">说明<textarea aria-label="示例说明" maxLength={100} value={text} onChange={event=>setText(event.target.value)} rows={3} placeholder="请填写详细说明"/><small className="spec-text-count">{text.length}/100</small></label>;
@@ -48,9 +60,9 @@ export default function SpecDemo({id,open,message}:Props){
   case 'radio':return <fieldset className="spec-choices"><legend>审批方式</legend>{['按顺序审批','同时审批'].map((value,index)=><label key={value}><input type="radio" name="spec-radio" checked={n===index} onChange={()=>setN(index)}/>{value}</label>)}</fieldset>;
   case 'checkbox':return <fieldset className="spec-choices"><legend>订阅内容</legend>{options.map(value=><label key={value}><input type="checkbox" checked={choices.includes(value)} onChange={()=>choose(value)}/>{value}</label>)}</fieldset>;
   case 'switch':return <div className="spec-row spec-justify"><span>消息免打扰</span><button className="spec-switch-target" role="switch" aria-label="免打扰示例" aria-checked={checked} onClick={()=>setChecked(!checked)}><span className="spec-switch"><i/></span></button></div>;
-  case 'picker':return <label className="spec-input-label">处理优先级<select aria-label="普通选择示例"><option>普通</option><option>紧急</option><option>重要</option></select></label>;
-  case 'cascade':return <div className="spec-input-label">组织路径<select aria-label="一级组织" value={province==='广东省'?'集团总部':'子公司'} onChange={event=>{setProvince(event.target.value==='集团总部'?'广东省':'浙江省');setCity(event.target.value==='集团总部'?'综合管理部':'业务一部')}}><option>集团总部</option><option>子公司</option></select><select aria-label="二级部门" value={(province==='广东省'?['综合管理部','财务管理部']:['业务一部','业务二部']).includes(city)?city:province==='广东省'?'综合管理部':'业务一部'} onChange={event=>setCity(event.target.value)}>{(province==='广东省'?['综合管理部','财务管理部']:['业务一部','业务二部']).map(value=><option key={value}>{value}</option>)}</select></div>;
-  case 'city':return <div className="spec-input-label">所在地区<select aria-label="选择省份" value={province} onChange={event=>{setProvince(event.target.value);setCity(places[event.target.value][0])}}>{Object.keys(places).map(value=><option key={value}>{value}</option>)}</select><select aria-label="选择城市" value={city} onChange={event=>setCity(event.target.value)}>{places[province].map(value=><option key={value}>{value}</option>)}</select><small>{province} / {city}</small></div>;
+  case 'picker':return <div className="spec-input-label">处理优先级<AppSelect label="普通选择示例" value={text||'普通'} options={['普通','紧急','重要']} onChange={setText}/></div>;
+  case 'cascade':{const departments=province==='广东省'?['综合管理部','财务管理部']:['业务一部','业务二部'];return <div className="spec-input-label">组织路径<AppSelect label="一级组织" value={province==='广东省'?'集团总部':'子公司'} options={['集团总部','子公司']} onChange={value=>{setProvince(value==='集团总部'?'广东省':'浙江省');setCity(value==='集团总部'?'综合管理部':'业务一部')}}/><AppSelect label="二级部门" value={departments.includes(city)?city:departments[0]} options={departments} onChange={setCity}/></div>;}
+  case 'city':return <div className="spec-input-label">所在地区<AppSelect label="选择省份" value={province} options={Object.keys(places)} onChange={value=>{setProvince(value);setCity(places[value][0])}}/><AppSelect label="选择城市" value={city} options={places[province]} onChange={setCity}/><small>{province} / {city}</small></div>;
   case 'datepicker':return <label className="spec-input-label">开始时间<input aria-label="规范日期时间" type="datetime-local" defaultValue="2026-11-08T09:00"/></label>;
   case 'slider':return <label className="spec-input-label">音量 {checked?n:50}%<input aria-label="示例音量" type="range" min={0} max={100} value={checked?n:50} onChange={event=>{setChecked(true);setN(Number(event.target.value))}}/></label>;
   case 'stepper':return <div className="spec-stepper"><button aria-label="减少数量" disabled={n===0} onClick={()=>setN(n-1)}><SpecIcon name="ChevronLeft"/></button><output aria-label="数量">{n}</output><button aria-label="增加数量" disabled={n===10} onClick={()=>setN(n+1)}><SpecIcon name="Plus"/></button><small>0–10</small></div>;
@@ -59,23 +71,21 @@ export default function SpecDemo({id,open,message}:Props){
   case 'card':return <article className="spec-sample-card"><header><strong>统一待办</strong>{iconButton('ChevronRight','查看卡片',()=>message('查看全部待办'))}</header><p>关于集团2026年调研实施方案</p><small>发起人 上官成硕 · 1小时前</small></article>;
   case 'list':return <div className="spec-list">{['我的群组','企业通讯录'].map(value=><button className="spec-list-row" key={value} onClick={()=>message('打开'+value)}><SpecIcon name="UsersRound"/><span>{value}</span><SpecIcon name="ChevronRight" size={16}/></button>)}</div>;
   case 'avatar':return <div className="spec-row">{[32,40,48].map(value=><div className="spec-avatar-example" key={value}><img src={imageFor('0:5819')} alt="联系人头像" style={{width:value,height:value}}/><small>{value}px</small></div>)}</div>;
-  case 'badge':return <div className="spec-row">{['',String(n+3),'99+'].map((value,index)=><button className="spec-badge-example" aria-label={index===0?'查看未读消息':'未读 '+value} key={index} onClick={()=>{setN(n+1);message('已打开消息')}}><SpecIcon name="MessageCircle" size={26}/><span className={index===0?'spec-red-dot':'spec-badge'}>{value}</span></button>)}</div>;
-  case 'tag':return <div className="spec-row"><span className="spec-tag spec-tag-success">已完成</span><span className="spec-tag spec-tag-warning">待审批</span><span className="spec-tag spec-tag-info">进行中</span></div>;
-  case 'carousel':return <><div className="spec-carousel" onPointerDown={event=>{if((event.target as HTMLElement).closest('button'))return;start.current.x=event.clientX;event.currentTarget.setPointerCapture(event.pointerId)}} onPointerUp={event=>{const dx=event.clientX-start.current.x;if(Math.abs(dx)>30)setN((n+(dx<0?1:2))%3)}}>{['AI 智写','合同审查','数据分析'].map((value,index)=><article key={value} hidden={n%3!==index}><img src={mascot} alt="小新 AI"/><div><strong>{value}</strong><p>高效处理日常工作</p></div></article>)}</div><div className="spec-carousel-controls">{iconButton('ChevronLeft','上一张卡片',()=>setN((n+2)%3))}<span>{n%3+1} / 3</span>{iconButton('ChevronRight','下一张卡片',()=>setN((n+1)%3))}</div></>;
-  case 'empty':return <div className="spec-empty"><img src="/assets/im/empty-members.png" alt="空状态插画"/><p>暂无记录</p>{button('新建记录','ghost',()=>message('已进入新建流程'))}</div>;
+  case 'badge':return <BadgeDemo/>;
+  case 'tag':return <div className="spec-row"><span className="spec-tag spec-tag-success">已完成</span><span className="spec-tag spec-tag-warning">待审批</span><span className="spec-tag spec-tag-info">进行中</span><span className="spec-tag spec-tag-alert">告警</span><span className="spec-tag spec-tag-pending">未完成</span></div>;
+  case 'carousel':return <AppPatterns id="carousel" message={message}/>;
+  case 'empty':return <div className="spec-empty"><img src="/assets/ui/empty-records.png" alt="空状态插画"/><p>暂无记录</p>{button('新建记录','ghost',()=>message('已进入新建流程'))}</div>;
   case 'result':return <div className="spec-result"><SpecIcon name="CircleCheck" size={52}/><strong>提交成功</strong><p>申请已提交，您可在我的申请中查看。</p>{button('查看申请','secondary',()=>message('打开我的申请'))}</div>;
   case 'progress':return <label className="spec-input-label">处理进度 {checked?n:60}%<progress aria-label="处理进度" max={100} value={checked?n:60}/><input aria-label="调整进度" type="range" value={checked?n:60} onChange={event=>{setChecked(true);setN(Number(event.target.value))}}/></label>;
   case 'countdown':return <div className="spec-countdown"><output aria-live="polite">00:{String(seconds).padStart(2,'0')}</output><button className="spec-button spec-button-secondary" onClick={()=>{setSeconds(30);setBusy(true)}} disabled={busy}>{busy?'计时中':'开始倒计时'}</button></div>;
   case 'collapse':return <div className="spec-collapse"><button aria-expanded={checked} onClick={()=>setChecked(!checked)}><span>如何查看我的待办？</span><SpecIcon name={checked?'ChevronDown':'ChevronRight'} size={18}/></button>{checked&&<p>进入工作台，在“统一待办”中按待办、已办或消息分类查看。</p>}</div>;
   case 'imageviewer':return <button className="spec-image-thumb" aria-label="预览示例图片" onClick={()=>open('image')}><img src="/assets/im/chat-photo.png" alt="办公空间"/><span><SpecIcon name="Image" size={16}/> 点击预览与缩放</span></button>;
   case 'notice':return <button className="spec-notice" onClick={()=>message('通知：请及时查看最新工作安排')}><SpecIcon name="Bell" size={18}/><span>请及时查看最新工作安排</span><SpecIcon name="ChevronRight" size={16}/></button>;
-  case 'toast':return button('展示轻提示','secondary',()=>message('保存成功'));
-  case 'dialog':return button('打开确认弹窗','secondary',()=>open('dialog'));
-  case 'actionsheet':return button('打开动作面板','secondary',()=>open('actionsheet'));
-  case 'popover':return <div className="spec-relative">{button('查看说明','secondary',()=>setChecked(!checked))}{checked&&<div role="status" className="spec-popover"><p>本入口用于查看当前内容的更多操作。</p><CloseButton aria-label="关闭气泡" onClick={()=>setChecked(false)}/></div>}</div>;
+  case 'toast':return <ToastDemo show={(text,variant)=>message(text,undefined,variant)}/>;
+  case 'dialog':return <DialogDemo open={open}/>;
+  case 'actionsheet':return <ActionSheetDemo open={open}/>;
   case 'dropdown':return <div className="spec-relative">{button(selected==='全部'?'我的日历':selected,'secondary',()=>setChecked(!checked))}{checked&&<div className="spec-dropdown" role="menu">{['我的日历','工作日历'].map(value=><button role="menuitem" key={value} onClick={()=>{setSelected(value);setChecked(false)}}>{value}{selected===value&&<SpecIcon name="Check" size={16}/>}</button>)}</div>}</div>;
-  case 'banner':return checked?button('恢复通知','text',()=>setChecked(false)):<div className="spec-banner" role="status"><SpecIcon name="Info"/><span>工作安排已更新，请及时查看。</span><CloseButton aria-label="关闭顶部通知" onClick={()=>setChecked(true)}/></div>;
-  case 'snackbar':return button('展示可撤销消息','secondary',()=>message('记录已移除',()=>message('已撤销移除')));
+  case 'banner':return <BannerDemo/>;
   case 'overlay':return button('展示遮罩层','secondary',()=>open('overlay'));
   case 'guide':return button('展示入口引导','secondary',()=>open('guide'));
   case 'loading':return button('展示加载反馈','secondary',()=>open('loading'));
