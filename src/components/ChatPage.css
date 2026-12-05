@@ -24,6 +24,19 @@
 .personal-assistant-chat .chat-navbar .app-navbar-left { left: var(--nav-hit-inset); }
 .personal-assistant-chat .chat-navbar .app-navbar-right { right: var(--nav-hit-inset); }
 .personal-assistant-chat .chat-nav-action::before { display: none; }
+.chat-browser-icon {
+  display: grid;
+  flex: 0 0 var(--nav-hit-size);
+  height: var(--nav-hit-size);
+  place-items: center;
+  pointer-events: none;
+}
+.chat-browser-icon img {
+  display: block;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  object-fit: contain;
+}
 .personal-assistant-chat .chat-history-action > svg { translate: -12px 0; }
 .chat-welcome{padding-top:29px}
 .chat-welcome>h2{text-align:center;font:600 24px/32px var(--font-app);font-synthesis:weight;color:var(--color-primary);transform:translateY(20px)}

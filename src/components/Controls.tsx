@@ -5,7 +5,7 @@ import {useEffect,useLayoutEffect,useState,useRef,useId,type FormEvent} from 're
 import {ArrowRight,BellOff,Camera,ChevronDown,CirclePlus,Mic,Pin,Plus} from 'lucide-react';
 import AppNavBar from './AppNavBar';
 import SegmentedTabs from './SegmentedTabs';
-import AssistantList,{type AssistantAddSection} from '../im/AssistantList';
+import AssistantList from '../im/AssistantList';
 import {messagingTabs,type MessagingTab} from '../im/assistantData';
 import {imageFor, mascot, agents, skills, conversations, contacts, questions,readLocal,saveLocal} from '../data';
 import type {Action} from './SceneAction';
@@ -52,12 +52,11 @@ export function MessagingList({kind,locationKey,onAction}:{kind:MessagingTab;loc
   const addButton=useRef<HTMLButtonElement>(null),addMenu=useRef<HTMLDivElement>(null);
   const addMenuId=useId();
   const [addOpen,setAddOpen]=useState(false);
-  const [addRequest,setAddRequest]=useState<{section:AssistantAddSection}>();
+  const query=new URLSearchParams(locationKey.split('?')[1]);
   const navigate=(value:string)=>onAction({type:'navigate',value});
   useEffect(()=>{
     if(kind!=='im-assistant'){
       setAddOpen(false);
-      setAddRequest(undefined);
     }
   },[kind]);
   useEffect(()=>{
@@ -78,9 +77,10 @@ export function MessagingList({kind,locationKey,onAction}:{kind:MessagingTab;loc
       document.removeEventListener('keydown',onEscape);
     };
   },[addOpen]);
-  function requestAdd(section:AssistantAddSection){
-    setAddRequest({section});
+  function requestAdd(destination:string){
     setAddOpen(false);
+    const search=query.get('q');
+    navigate(destination+(search?'?'+new URLSearchParams({q:search}):''));
   }
   return <>
     <AppNavBar className="app-messaging-navbar" label="会话顶部导航" title={
@@ -100,10 +100,10 @@ export function MessagingList({kind,locationKey,onAction}:{kind:MessagingTab;loc
       ?<button ref={addButton} type="button" className="im-add" aria-label="添加" aria-expanded={addOpen} aria-controls={addMenuId} onClick={()=>setAddOpen(!addOpen)}><CirclePlus size={22}/></button>
       :<button className="im-add" aria-label="创建群" onClick={()=>navigate('im-create-group?'+new URLSearchParams({origin:kind,from:'plus'}))}><CirclePlus size={22}/></button>}/>
     {kind==='im-assistant'&&addOpen&&<div ref={addMenu} id={addMenuId} className="add-menu assistant-toolbar-add-menu" role="group" aria-label="添加到助理">
-      <button type="button" onClick={()=>requestAdd('expert')}>添加专家助手</button>
-      <button type="button" onClick={()=>requestAdd('group')}>添加协作群</button>
+      <button type="button" onClick={()=>requestAdd('im-assistant-create')}>新建助理</button>
+      <button type="button" onClick={()=>requestAdd('im-assistant-group-create')}>新建协作群</button>
     </div>}
-    {kind==='im-assistant'?<AssistantList locationKey={locationKey} navigate={navigate} addRequest={addRequest}/>:<MessagingContent key={kind} kind={kind} onAction={onAction}/>}
+    {kind==='im-assistant'?<AssistantList key={query.get('q')||''} locationKey={locationKey} navigate={navigate}/>:<MessagingContent key={kind} kind={kind} onAction={onAction}/>}
   </>;
 }
 function MessagingContent({kind,onAction}:{kind:'im'|'contacts';onAction:(a:Action)=>void}) {

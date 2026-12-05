@@ -2,16 +2,8 @@ import {useRef,useState} from 'react';
 import {Upload} from 'lucide-react';
 import {assets} from '../assets';
 import AppNavBar,{NavBackIcon} from '../components/AppNavBar';
-import {personalAvatar} from './assistantProfile';
+import {assistantPortraits as presets} from './assistantProfile';
 import './assistant-avatar.css';
-
-const presets=[
-  ['general','万能助手'],['programmer','程序员'],['developer','研发工程师'],['architect','架构师'],
-  ['tester','测试工程师'],['operations','运维工程师'],['system-admin','系统管理员'],['researcher','研究员'],
-  ['analyst','分析师'],['data-analyst','数据分析'],['writer','写作'],['translator','翻译'],
-  ['assistant','助理'],['secretary','秘书'],['administration','行政'],['reception','前台'],
-  ['hr','HR'],['accountant','财务会计'],['legal','法务'],['ceo','CEO'],['intern','实习生'],
-].map(([id,label])=>({id,label,src:id==='general'?personalAvatar:'/assets/im/assistant-portraits/'+id+'.webp'}));
 
 async function resizePortrait(file:File){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){

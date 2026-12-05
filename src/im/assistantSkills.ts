@@ -1,6 +1,7 @@
 import {readLocal} from '../data';
+import {assistantScope} from './assistantScope';
 
-export type SkillVersion = { name: string; description: string; prompt: string };
+export type SkillVersion = { name: string; slug?: string; description: string; prompt: string };
 
 export type AssistantSkill = SkillVersion & {
   id: string;
@@ -10,7 +11,12 @@ export type AssistantSkill = SkillVersion & {
   versions: SkillVersion[];
 };
 
-export const assistantSkillsKey = 'im-assistant-skills';
+export function skillSlug(skill:AssistantSkill){
+  if(skill.slug)return skill.slug;
+  if(!/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(skill.id))return skill.id;
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name)?skill.name:'skill-'+skill.id.slice(0,8);
+}
+
 export const assistantSkills: AssistantSkill[] = [
   {
     id: 'mix-news-aggregator',
@@ -35,8 +41,8 @@ export const assistantSkills: AssistantSkill[] = [
   },
 ];
 
-export function readAssistantSkills(){
-  const saved=readLocal<AssistantSkill[]>(assistantSkillsKey,[]);
+export function readAssistantSkills(id?:string){
+  const saved=readLocal<AssistantSkill[]>(assistantScope(id)+'skills',[]);
   const savedById=new Map(saved.map(skill=>[skill.id,skill]));
   return [
     ...assistantSkills.map(skill=>savedById.get(skill.id)||skill),

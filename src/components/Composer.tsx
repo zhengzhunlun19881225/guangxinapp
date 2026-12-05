@@ -13,7 +13,7 @@ import PreviewKeyboard from './PreviewKeyboard';
 import ComposerAttachments,{type ComposerAttachmentsHandle} from './ComposerAttachments';
 import type {ComposerAttachment} from './attachmentStore';
 import AiToolIcon from './AiToolIcon';
-import {personalDraftKey,personalPrompts,readPersonalDraft} from '../im/assistantData';
+import {personalPrompts,readAssistantDraft} from '../im/assistantData';
 import './Composer.css';
 
 type Mode=''|'智能问答'|'智能问数'|'智能写作'|'智能摘要'|'AI+财务自动差旅'|'PPT生成';
@@ -26,14 +26,15 @@ export default function Composer({onSend,onAction,request,onModeChange,captureSt
  const draftKey=draftScope+'composer-text',modeKey=draftScope+'composer-mode-v2',pptKey=draftScope+'composer-ppt';
  const captureMode=captureState==='smart-question'?'智能问答':captureState==='smart-count'?'智能问数':captureState==='writing'||captureState==='writing-templates'||captureState==='knowledge'?'智能写作':captureState==='summary'||captureState==='summary-templates'?'智能摘要':captureState==='travel'||captureState==='travel-templates'?'AI+财务自动差旅':captureState==='ppt'?'PPT生成':'';
  const capturePanel=captureState==='model'?'model':captureState==='agents'?'agents':captureState==='attachments'?'attachments':captureState==='writing-templates'||captureState==='travel-templates'?'templates':captureState==='summary-templates'?'summary':captureState==='knowledge'?'knowledge':captureState==='ppt'?'ppt':'';
- const [draft,setDraft]=useState(()=>personal?readPersonalDraft():{text:readLocal(draftKey,''),skillTitle:''});
+ const [draft,setDraft]=useState(()=>personal?readAssistantDraft(draftScope):{text:readLocal(draftKey,''),skillTitle:''});
  const {text,skillTitle}=draft;
  const [inputFocused,setInputFocused]=useState(false);
  const [toolsHost,setToolsHost]=useState<HTMLDivElement|null>(null);
  const [savedMode,setMode]=useState<Mode>(()=>captureMode||(captureState?'' : (()=>{const value=readLocal<Mode>(modeKey,'');return modes.includes(value as Exclude<Mode,''>)?value:''})()));
  const mode=skillTitle?'':savedMode;
  const hasAgent=!!(mode||skillTitle);
- const [model,setModel]=useState(()=>normalizeModel(readLocal('composer-model','qwen3.8')));
+ const modelKey=draftScope+'composer-model';
+ const [model,setModel]=useState(()=>normalizeModel(readLocal(modelKey,'qwen3.8')));
  const [network,setNetwork]=useState(false),[knowledgeLinked,setKnowledgeLinked]=useState(false),[panel,setPanel]=useState(capturePanel),[scope,setScope]=useState('全部');
  const [summary,setSummary]=useState(summaryTypes[0]),[ppt,setPpt]=useState(()=>readLocal(pptKey,'')),[device,setDevice]=useState<HTMLElement|null>(null),[error,setError]=useState(''),[keyboard,setKeyboard]=useState(captureState==='keyboard');
  const [knowledge,setKnowledge]=useState<string[]>(()=>readLocal('writing-knowledge',[]));
@@ -45,9 +46,9 @@ export default function Composer({onSend,onAction,request,onModeChange,captureSt
  const input=useRef<HTMLTextAreaElement>(null),root=useRef<HTMLDivElement>(null),dialog=useRef<HTMLElement>(null);
  const inputExpanded=inputFocused||!!text.trim()||attachments.length>0||panel==='attachments';
  useEffect(()=>{
-   if(personal)saveLocal(personalDraftKey,draft);
+   if(personal)saveLocal(draftScope+'composer-draft',draft);
    else saveLocal(draftKey,draft.text);
- },[draft,draftKey,personal]);
+ },[draft,draftKey,draftScope,personal]);
  useEffect(()=>{onModeChange?.(mode)},[mode,onModeChange]);
  useEffect(()=>{saveLocal(pptKey,ppt)},[pptKey,ppt]);
  useLayoutEffect(()=>{const field=input.current;if(!field)return;const resize=()=>{field.style.height='0px';field.style.height=Math.min(150,Math.max(32,field.scrollHeight))+'px'};resize();const observer=new ResizeObserver(()=>{if(field.clientWidth!==lastWidth){lastWidth=field.clientWidth;resize()}});let lastWidth=field.clientWidth;observer.observe(field);return()=>observer.disconnect()},[text,inputExpanded]);
@@ -111,7 +112,7 @@ export default function Composer({onSend,onAction,request,onModeChange,captureSt
   {panel==='ppt'&&device&&<PptPicker device={device} selected={ppt} close={()=>setPanel('')} choose={template=>{setPpt(template.name);setPanel('');requestAnimationFrame(()=>input.current?.focus())}}/>}
   {panel==='knowledge'&&device&&<KnowledgePicker device={device} close={()=>setPanel('')} choose={ids=>{setKnowledge(ids);setPanel('');requestAnimationFrame(()=>input.current?.focus({preventScroll:true}))}}/>}
   {panel==='templates'&&device&&<PromptPicker device={device} kind={mode==='AI+财务自动差旅'?'travel':'writing'} scope={scope} setScope={setScope} close={()=>setPanel('')} choose={fillInput}/>}
-  {panel==='model'&&device&&<ModelPicker device={device} selected={model} close={()=>setPanel('')} choose={value=>{setModel(value);saveLocal('composer-model',value);setPanel('')}}/>}
+  {panel==='model'&&device&&<ModelPicker device={device} selected={model} close={()=>setPanel('')} choose={value=>{setModel(value);saveLocal(modelKey,value);setPanel('')}}/>}
   {keyboard&&!panel&&device&&<PreviewKeyboard device={device} insert={insertKey} close={closeKeyboard} canSend={!attachmentBusy&&(!!text.trim()||!!attachments.length)} send={()=>input.current?.form?.requestSubmit()}/>}
   {error&&<p className="composer-error" role="alert">{error}</p>}<div className="home-indicator"/>
  </div>;

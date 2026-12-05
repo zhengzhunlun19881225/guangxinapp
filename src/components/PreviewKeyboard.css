@@ -1,4 +1,6 @@
 .device .preview-keyboard{position:absolute;bottom:0;left:0;width:375px;height:260px;background:#d1d4da;z-index:25;padding:0 4px 8px;box-sizing:border-box;color:#111827;user-select:none;touch-action:manipulation}
+.device .preview-keyboard-form{width:100%}
+.device:has(.preview-keyboard-form) .fixed-home{visibility:hidden}
 .preview-keyboard-top{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font:var(--type-helper);color:#586174}.preview-keyboard-top>button{display:grid;place-items:center;min-width:44px;height:28px}
 .preview-keyboard-row{display:flex;justify-content:center;gap:5px;height:43px;margin-bottom:7px}
 .preview-keyboard-row>button{flex:1;min-width:0;background:#fff;border-radius:5px;box-shadow:0 1px 1px #79818f;font:400 22px/1 var(--font-app);display:grid;place-items:center}

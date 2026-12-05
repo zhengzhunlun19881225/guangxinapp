@@ -46,8 +46,10 @@ import {readSubscription} from './data/newsSubscription';
 import {readNewsFeedback,type NewsFeedback} from './data/portalNews';
 const ApplicationsPage=lazy(()=>import('./apps/ApplicationsPage'));
 import {imRoutes,imTitles,initialGroups} from './im/data';
-import {isMessagingTab,messagingTabs,personalAssistantId,personalDraftKey,personalMessagesKey,readPersonalDraft,readPersonalMessages} from './im/assistantData';
-import {assistantProfileKey,readAssistantProfile,type AssistantProfile,type AssistantProfileState} from './im/assistantProfile';
+import {assistantProfileDefaults,isMessagingTab,messagingTabs,readAssistantDraft,readAssistantEntries,readAssistantMessages} from './im/assistantData';
+import {assistantScope,personalAssistantId} from './im/assistantScope';
+import {readAssistantProfile,type AssistantProfile,type AssistantProfileState} from './im/assistantProfile';
+import AssistantCreate from './im/AssistantCreate';
 import {readScheduleEvents,scheduleRoutes,scheduleTitle,scheduleTitles} from './schedule/data';
 import {featureRoutes,featureTitles,startShare,type SharePayload} from './features/data';
 const FeaturePages=lazy(()=>import('./features/FeaturePages'));
@@ -56,6 +58,7 @@ const ImPages=lazy(()=>import('./im/ImPages'));
 const AssistantSkillsPage=lazy(()=>import('./im/AssistantSkillsPage'));
 const AssistantProfilePage=lazy(()=>import('./im/AssistantProfilePage'));
 const AssistantAvatarPage=lazy(()=>import('./im/AssistantAvatarPage'));
+const AssistantMemoryPage=lazy(()=>import('./im/AssistantMemoryPage'));
 const SchedulePages=lazy(()=>import('./schedule/SchedulePages'));
 const scenes:Record<string,ComponentType<SceneProps>>={
  chat:lazy(()=>import('./screens/ChatScene')),history:lazy(()=>import('./screens/HistoryScene')),
@@ -65,7 +68,7 @@ const scenes:Record<string,ComponentType<SceneProps>>={
  workbench2:lazy(()=>import('./screens/WorkbenchScene')),
  'portal-manager':lazy(()=>import('./screens/ManagerScene')),'portal-leader':lazy(()=>import('./screens/LeaderScene')),
  'portal-staff':lazy(()=>import('./screens/StaffScene'))};
-const assistantRoutes=['im-assistant-skills','im-assistant-profile','im-assistant-avatar'];
+const assistantRoutes=['im-assistant-skills','im-assistant-profile','im-assistant-avatar','im-assistant-create','im-assistant-group-create','im-assistant-memory'];
 const validRoutes=[...manifest.map(p=>p.route),'im-assistant',...assistantRoutes,'profile','canvases','mobile-spec','apps','portal-news','group-news-detail',...imRoutes,...scheduleRoutes,...featureRoutes];
 const navMasks=['','nav-workbench.svg','nav-portal.svg','nav-im.svg','nav-profile.svg'];
 const padHomeRoutes=['workbench','workbench2','portal-overview','portal-leader','portal-manager','portal-staff'];
@@ -185,32 +188,52 @@ export default function App(){
   const route=readLocal<boolean>('im2-session',true)===false&&(isMessagingTab(previewRoute)||assistantRoutes.includes(previewRoute)||imRoutes.includes(previewRoute)||(previewRoute.startsWith('im-')&&featureRoutes.includes(previewRoute)))?'im-login':previewRoute;
   const locationKey=sideSpec&&requestedRoute==='mobile-spec'?preview.locationKey:requestedLocationKey;
   const routeQuery=new URLSearchParams(locationKey.split('?')[1]);
-  const isPersonalChat=route==='im-chat'&&routeQuery.get('assistant')===personalAssistantId;
+  const requestedAssistantId=routeQuery.get('assistant');
+  const assistantEntry=requestedAssistantId?readAssistantEntries().find(entry=>entry.id===requestedAssistantId):undefined;
+  const assistantId=assistantEntry?.id||personalAssistantId;
+  const scope=assistantScope(assistantId);
+  const isAssistantChat=route==='im-chat'&&!!assistantEntry;
   const isAssistantSkills=route==='im-assistant-skills';
   const isAssistantProfile=route==='im-assistant-profile';
   const isAssistantAvatar=route==='im-assistant-avatar';
-  const isAssistantSettings=isAssistantSkills||isAssistantProfile||isAssistantAvatar;
-  const isAiChat=route==='chat'||isPersonalChat;
+  const isAssistantGroupCreate=route==='im-assistant-group-create';
+  const isAssistantCreate=route==='im-assistant-create'||isAssistantGroupCreate;
+  const isAssistantMemory=route==='im-assistant-memory';
+  const isAssistantSettings=assistantRoutes.includes(route);
+  const isAiChat=route==='chat'||isAssistantChat;
   const personalReturn=routeQuery.get('return');
   const [returnRoute,returnSearch]=personalReturn?.split('?')||[];
   const returnQuery=new URLSearchParams(returnSearch);
   const chatReturn=(returnRoute==='im-assistant-profile'?returnQuery.get('return'):personalReturn)||'';
   const [chatReturnRoute,chatReturnSearch]=chatReturn.split('?');
-  const assistantChatBack=chatReturnRoute==='im-chat'&&new URLSearchParams(chatReturnSearch).get('assistant')===personalAssistantId
-    ?chatReturn:'im-chat?assistant='+personalAssistantId;
+  const assistantChatBack=chatReturnRoute==='im-chat'&&new URLSearchParams(chatReturnSearch).get('assistant')===assistantId
+    ?chatReturn:'im-chat?'+new URLSearchParams({assistant:assistantId});
   const skillReturn=returnRoute==='im-assistant-profile'&&personalReturn?personalReturn:assistantChatBack;
-  const avatarReturn=returnRoute==='im-assistant-profile'&&personalReturn?personalReturn:'im-assistant-profile';
+  const avatarReturn=returnRoute==='im-assistant-profile'&&personalReturn?personalReturn:
+    'im-assistant-profile'+(assistantEntry?'?'+new URLSearchParams({assistant:assistantId}):'');
   const padHome=pad&&padHomeRoutes.includes(route);
   const padLegacy=pad&&padLegacyRoutes.includes(route);
   const [zoom,setZoom]=useState(1),[historySearch,setHistorySearch]=useState(''),[selectedAgent,setSelectedAgent]=useState('');
   const [messages,setMessages]=useState<Message[]>(()=>normalizeDemoMessages(readLocal<Message[]>('ai-messages',[])));
-  const [personalMessages,setPersonalMessages]=useState(readPersonalMessages);
-  const [assistantProfile,setAssistantProfile]=useState(readAssistantProfile);
-  const [personalHistory,setPersonalHistory]=useState<string[]>(()=>readLocal('im-assistant-ai-history',[]));
+  const [,setAssistantRevision]=useState(0);
+  const refreshAssistant=()=>setAssistantRevision(revision=>revision+1);
+  const assistantMessages=readAssistantMessages(assistantId,assistantEntry);
+  const assistantProfile=readAssistantProfile(assistantId,assistantProfileDefaults(assistantEntry));
+  const assistantHistory=readLocal<string[]>(scope+'ai-history',[]);
+  const previousAssistantQuestions=Array.from(new Set([
+    ...assistantHistory,
+    ...assistantMessages.slice().reverse().filter(message=>message.role==='user').map(message=>message.text).filter(Boolean),
+  ]));
   const [personalHistoryOpen,setPersonalHistoryOpen]=useState(false);
-  const [personalComposerMode,setPersonalComposerMode]=useState(()=>readLocal('im-assistant-composer-mode-v2',''));
-  const [personalAgent,setPersonalAgent]=useState('');
-  const [personalComposerVersion,setPersonalComposerVersion]=useState(0);
+  const [assistantModes,setAssistantModes]=useState<Record<string,string>>({});
+  const [selectedAssistants,setSelectedAssistants]=useState<Record<string,string>>({});
+  const assistantComposerMode=assistantModes[assistantId]??readLocal<string>(scope+'composer-mode-v2','');
+  const setAssistantComposerMode=useCallback((mode:string)=>{
+    setAssistantModes(current=>current[assistantId]===mode?current:{...current,[assistantId]:mode});
+  },[assistantId]);
+  const selectedAssistant=selectedAssistants[assistantId]||'';
+  const selectAssistant=(agent:string)=>setSelectedAssistants(current=>({...current,[assistantId]:agent}));
+  const [assistantComposerVersion,setAssistantComposerVersion]=useState(0);
   const [skillTreeOpen,setSkillTreeOpen]=useState(false);
   const [composerMode,setComposerMode]=useState(()=>readLocal('composer-mode-v2',''));
   const [chatActive,setChatActive]=useState(()=>readLocal<Message[]>('ai-messages',[]).length>0),[composerRequest,setComposerRequest]=useState<ComposerRequest>({id:0,mode:''});
@@ -271,13 +294,13 @@ export default function App(){
   });
     if(device.current)observer.observe(device.current);return()=>observer.disconnect()},[pad,padLandscape,padLegacy]);
   useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),2500);return()=>clearTimeout(id)},[toast]);
-  useEffect(()=>{document.title=(isPersonalChat?assistantProfile.profile.name:route==='apps'&&new URLSearchParams(locationKey.split('?')[1]).get('module')==='portal'?'添加系统':manifest.find(p=>p.route===route)?.name||(isMessagingTab(route)?messagingTabs[route]:undefined)||imTitles[route]||featureTitles[route]||scheduleTitles[route]||({'profile':'我的','canvases':'全部画布','mobile-spec':'手机规范','apps':'添加应用','portal-news':'AI 智能资讯','group-news-detail':'资讯详情','im-assistant-skills':'私人助理的技能','im-assistant-profile':'助理资料','im-assistant-avatar':'选择头像'}[route])||'我的')+' · 广智新 App'},[route,locationKey,isPersonalChat,assistantProfile.profile.name]);
+  useEffect(()=>{document.title=(isAssistantChat?assistantProfile.profile.name:route==='apps'&&new URLSearchParams(locationKey.split('?')[1]).get('module')==='portal'?'添加系统':manifest.find(p=>p.route===route)?.name||(isMessagingTab(route)?messagingTabs[route]:undefined)||imTitles[route]||featureTitles[route]||scheduleTitles[route]||({'profile':'我的','canvases':'全部画布','mobile-spec':'手机规范','apps':'添加应用','portal-news':'AI 智能资讯','group-news-detail':'资讯详情','im-assistant-skills':assistantProfile.profile.name+'的技能','im-assistant-profile':'助理资料','im-assistant-avatar':'选择头像','im-assistant-create':'新建助理','im-assistant-group-create':'新建协作群','im-assistant-memory':assistantProfile.profile.name+'的记忆'}[route])||'我的')+' · 广智新 App'},[route,locationKey,isAssistantChat,assistantProfile.profile.name]);
   useEffect(()=>{setModalSearch('')},[modal?.type,modal?.value]);
   useEffect(()=>{
-    if(!isPersonalChat)return;
+    if(!isAssistantChat)return;
     const read=readLocal<string[]>('im-assistant-read',[]);
-    if(!read.includes(personalAssistantId))saveLocal('im-assistant-read',[...read,personalAssistantId]);
-  },[isPersonalChat]);
+    if(!read.includes(assistantId))saveLocal('im-assistant-read',[...read,assistantId]);
+  },[isAssistantChat,assistantId]);
   useEffect(()=>{
     if(!personalHistoryOpen)return;
     const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPersonalHistoryOpen(false)};
@@ -293,21 +316,20 @@ export default function App(){
     notify(saved?(next[id]?(value==='interested'?'已标记为感兴趣':'已记录：减少此类'):'已取消偏好'):'已在本次会话记录，未能保存到本机');
   }
   function send(text:string,attachments?:ComposerAttachment[]){
-    const conversation=isPersonalChat?personalMessages:messages;
+    const conversation=isAssistantChat?assistantMessages:messages;
     const message:Message={role:'user',text,...(attachments?.length?{attachments:attachments.map(({text:_text,...item})=>item)}:{})};
-    const reply=createDemoReply(text,conversation,attachments);
-    if(isPersonalChat){
+    const reply=createDemoReply(text,conversation,attachments,isAssistantChat?assistantProfile.profile:undefined);
+    if(isAssistantChat){
       const time=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
       if([...conversation].reverse().find(item=>item.time)?.time!==time)message.time=time;
       message.read=true;
     }
     const next:Message[]=[...conversation,message,reply];
-    if(!saveLocal(isPersonalChat?personalMessagesKey:'ai-messages',next)){notify('消息保存失败，请保留内容后重试');return false}
-    if(isPersonalChat){
-      setPersonalMessages(next);
-      const history=[text,...personalHistory.filter(value=>value!==text)];
-      setPersonalHistory(history);
-      saveLocal('im-assistant-ai-history',history);
+    if(!saveLocal(isAssistantChat?scope+'ai-messages':'ai-messages',next)){notify('消息保存失败，请保留内容后重试');return false}
+    if(isAssistantChat){
+      const history=[...new Set([text,...previousAssistantQuestions])].filter(Boolean);
+      saveLocal(scope+'ai-history',history);
+      refreshAssistant();
       setPersonalHistoryOpen(false);
     }else{
       setMessages(next);
@@ -319,7 +341,7 @@ export default function App(){
     return true;
   }
   function draftComposer(text:string){
-    if(isPersonalChat)saveLocal(personalDraftKey,{...readPersonalDraft(),text});
+    if(isAssistantChat)saveLocal(scope+'composer-draft',{...readAssistantDraft(scope),text});
     else saveLocal('composer-text',text);
     setSkillTreeOpen(false);
     if(!isAiChat)navigate('chat');
@@ -330,34 +352,40 @@ export default function App(){
   }
   function saveAssistantProfile(profile:AssistantProfile,label:string){
     const {avatar:_avatar,...snapshot}=profile;
-    const current=readAssistantProfile();
+    const current=assistantProfile;
     if(JSON.stringify(current.profile)===JSON.stringify(profile))return true;
     const version={id:crypto.randomUUID(),time:new Date().toISOString(),label,profile:snapshot};
     const next:AssistantProfileState={profile,versions:[version,...current.versions]};
-    if(!saveLocal(assistantProfileKey,next))return false;
-    setAssistantProfile(next);
+    if(!saveLocal(scope+'profile',next))return false;
+    refreshAssistant();
     return true;
   }
   function clearAssistantRecords(){
-    if(!saveLocal('im-assistant-ai-history',[]))return false;
-    if(!saveLocal(personalMessagesKey,[])){
-      saveLocal('im-assistant-ai-history',personalHistory);
+    if(!saveLocal(scope+'ai-history',[]))return false;
+    if(!saveLocal(scope+'ai-messages',[])){
+      saveLocal(scope+'ai-history',assistantHistory);
       return false;
     }
-    setPersonalHistory([]);
-    setPersonalMessages([]);
+    refreshAssistant();
     return true;
   }
   function openAssistantPage(next:string){
-    navigate(next+'?'+new URLSearchParams({return:locationKey.replace(/^#\//,'')}));
+    const [page,params]=next.split('?');
+    const query=new URLSearchParams(params);
+    query.set('return',locationKey.replace(/^#\//,''));
+    if(assistantEntry)query.set('assistant',assistantId);
+    navigate(page+'?'+query);
   }
   function startNewChat(){
-    if(isPersonalChat){
-      if(!saveLocal(personalMessagesKey,[])){notify('新建对话失败，请重试');return}
-      setPersonalMessages([]);setPersonalHistoryOpen(false);setPersonalAgent('');setPersonalComposerMode('');
-      saveLocal(personalDraftKey,{text:'',skillTitle:''});
-      saveLocal('im-assistant-composer-mode-v2','');
-      setComposerRequest({id:0,mode:''});setPersonalComposerVersion(version=>version+1);
+    if(isAssistantChat){
+      if(!saveLocal(scope+'ai-history',previousAssistantQuestions)||!saveLocal(scope+'ai-messages',[])){
+        notify('新建对话失败，请重试');return;
+      }
+      refreshAssistant();setPersonalHistoryOpen(false);selectAssistant('');setAssistantComposerMode('');
+      saveLocal(scope+'composer-draft',{text:'',skillTitle:''});
+      saveLocal(scope+'composer-mode-v2','');
+      saveLocal(scope+'composer-attachment-draft',[]);
+      setComposerRequest({id:0,mode:''});setAssistantComposerVersion(version=>version+1);
       scroll.current?.scrollTo(0,0);
       return;
     }
@@ -366,8 +394,8 @@ export default function App(){
   }
   const onAction=(a:Action)=>{
     if(a.type==='new-chat'){startNewChat();return}
-    if(isPersonalChat&&a.type==='navigate'&&a.value==='history'){setHistorySearch('');setPersonalHistoryOpen(true);return}
-    if(isPersonalChat&&a.type==='navigate'&&assistantRoutes.includes(a.value)){
+    if(isAssistantChat&&a.type==='navigate'&&a.value==='history'){setHistorySearch('');setPersonalHistoryOpen(true);return}
+    if(isAssistantChat&&a.type==='navigate'&&assistantRoutes.includes(a.value.split('?')[0])){
       openAssistantPage(a.value);
       return;
     }
@@ -414,9 +442,9 @@ export default function App(){
   const sceneHeight=route==='chat'&&chatActive&&messages.length?Math.max(812,260+messages.reduce((n,m)=>n+100+Math.ceil(m.text.length/19)*24,0)):isChat||isDirectory?812:(page?.height||812)+serviceAlertOffset+groupNewsOffset-portalHeaderSpace+(route==='portal-overview'?investmentHeight+10+researchHeight-230+350+overviewAssetMapOffset+afterFinancialOffset+reformCockpitHeight+10+benchmarkSectionsOffset:0);
   const navItems=[{label:'小新AI',route:'chat',node:''},{label:'工作台',route:'workbench',node:isWorkbench?'0:7104':'0:6603'},
     {label:'广新门户',route:role,node:isPortal?'0:6600':'0:7098'},{label:'会话',route:'im',node:isMessaging?'236:982':'0:7118'},{label:'我的',route:'profile',node:'0:7128'}];
-  const historyRows=(isPersonalChat?personalHistory:[...savedHistory,...historyItems]).filter(s=>s.toLowerCase().includes(historySearch.toLowerCase()));
+  const historyRows=(isAssistantChat?previousAssistantQuestions:[...savedHistory,...historyItems]).filter(s=>s.toLowerCase().includes(historySearch.toLowerCase()));
   const showNav=!isChat&&!isDirectory&&route!=='mobile-spec'&&!isImSecondary&&!isAssistantSettings&&!isSchedule&&!isApps&&!isNews&&!isFeature;
-  const showPadNav=padLandscape&&route!=='mobile-spec'&&route!=='canvases';
+  const showPadNav=padLandscape&&route!=='mobile-spec'&&route!=='canvases'&&!isAssistantCreate;
   const currentHash=locationKey.startsWith('#/')&&route!=='mobile-spec'&&route!=='canvases'?locationKey:'#/workbench';
   return <div className={'app-shell'+(pad?' workspace-pad':'')}><OverlayScrollbars/>
     <aside className="desktop-rail" aria-label="App 页面导航">
@@ -436,7 +464,7 @@ export default function App(){
     </aside>
     <div className="device" data-pad={pad?(padLandscape?'landscape':'portrait'):undefined} data-pad-nav={showPadNav||undefined} ref={device} style={{'--app-zoom':zoom} as CSSProperties}>
       <div className="device-scroll" ref={scroll}>
-        <main className={'artboard route-'+route+(isPersonalChat?' route-chat':'')+(padHome?' pad-home':'')+(padMessaging?' pad-messaging':'')+(padLegacy?' pad-legacy':'')+(navTransition===route?' route-entering':'')} style={{
+        <main className={'artboard route-'+route+(isAssistantChat?' route-chat':'')+(padHome?' pad-home':'')+(padMessaging?' pad-messaging':'')+(padLegacy?' pad-legacy':'')+(navTransition===route?' route-entering':'')} style={{
           zoom,
           paddingBottom:isFeature?0:undefined,
           minHeight:isWorkbench||route==='portal-leader'||padHome||padMessaging||(pad&&route==='profile')?undefined:isImSecondary||isAssistantSettings||isSchedule||isApps||isNews||isFeature?deviceHeight/zoom:sceneHeight,
@@ -457,35 +485,42 @@ export default function App(){
           '--revenue-benchmark-row-height':benchmarkRowHeight+'px',
           '--revenue-benchmark-toggle-height':benchmarkToggleHeight+'px',
         } as CSSProperties}>
-          {isAssistantAvatar?<Suspense fallback={<div className="scene-loading">正在加载…</div>}>
-            <AssistantAvatarPage avatar={assistantProfile.profile.avatar} back={()=>navigate(avatarReturn)} save={avatar=>{
+          {isAssistantCreate?<AssistantCreate key={route} kind={isAssistantGroupCreate?'group':'assistant'} height={deviceHeight/zoom}
+            close={()=>{
+              const search=routeQuery.get('q');
+              navigate(search?'im-assistant?'+new URLSearchParams({q:search}):'im-assistant');
+            }} created={()=>navigate('im-assistant')}/>
+          :isAssistantMemory?<Suspense fallback={<div className="scene-loading">正在加载…</div>}>
+            <AssistantMemoryPage key={assistantId} assistantId={assistantId} title={assistantProfile.profile.name+'的记忆'} back={()=>navigate(avatarReturn)}/>
+          </Suspense>:isAssistantAvatar?<Suspense fallback={<div className="scene-loading">正在加载…</div>}>
+            <AssistantAvatarPage key={assistantId} avatar={assistantProfile.profile.avatar} back={()=>navigate(avatarReturn)} save={avatar=>{
               if(!saveAssistantProfile({...assistantProfile.profile,avatar},'头像'))return false;
               navigate(avatarReturn);
               return true;
             }}/>
           </Suspense>:isAssistantProfile?<Suspense fallback={<div className="scene-loading">正在加载…</div>}>
-            <AssistantProfilePage state={assistantProfile} back={()=>navigate(assistantChatBack)}
+            <AssistantProfilePage key={locationKey} assistantId={assistantId} initialTab={routeQuery.get('tab')} state={assistantProfile} back={()=>navigate(assistantChatBack)}
               go={next=>assistantRoutes.includes(next)?openAssistantPage(next):navigate(next)}
               save={saveAssistantProfile}
-              records={personalHistory.length?personalHistory:personalMessages.filter(message=>message.role==='user').map(message=>message.text)}
+              records={previousAssistantQuestions}
               clearRecords={clearAssistantRecords}/>
           </Suspense>:isAssistantSkills?<Suspense fallback={<div className="scene-loading">正在加载…</div>}>
-            <AssistantSkillsPage back={()=>navigate(skillReturn)} useSkill={skill=>{
-              if(!saveLocal(personalDraftKey,{text:skill.prompt,skillTitle:skill.name})){notify('技能打开失败，请重试');return}
+            <AssistantSkillsPage key={assistantId} assistantId={assistantId} assistantName={assistantProfile.profile.name} height={deviceHeight/zoom} back={()=>navigate(skillReturn)} useSkill={skill=>{
+              if(!saveLocal(scope+'composer-draft',{text:skill.prompt,skillTitle:skill.name})){notify('技能打开失败，请重试');return}
               navigate(assistantChatBack);
             }}/>
-          </Suspense>:isAiChat?<ChatPage key={route} pad={pad}
-            title={isPersonalChat?assistantProfile.profile.name:undefined}
-            personalProfile={isPersonalChat?assistantProfile.profile:undefined}
-            backToList={isPersonalChat?()=>navigate(personalReturn?.split('?')[0]==='im-assistant'?personalReturn:'im-assistant'):undefined}
-            hideWelcome={isPersonalChat?!!personalComposerMode||!!personalAgent:!!composerMode||!!selectedAgent}
-            active={isPersonalChat?personalMessages.length>0:chatActive}
-            messages={isPersonalChat?personalMessages:messages}
-            selectedAgent={isPersonalChat?personalAgent:selectedAgent}
+          </Suspense>:isAiChat?<ChatPage key={isAssistantChat?assistantId:route} pad={pad}
+            title={isAssistantChat?assistantProfile.profile.name:undefined}
+            personalProfile={isAssistantChat?assistantProfile.profile:undefined}
+            backToList={isAssistantChat?()=>navigate(personalReturn?.split('?')[0]==='im-assistant'?personalReturn:'im-assistant'):undefined}
+            hideWelcome={isAssistantChat?!!assistantComposerMode||!!selectedAssistant:!!composerMode||!!selectedAgent}
+            active={isAssistantChat?assistantMessages.length>0:chatActive}
+            messages={isAssistantChat?assistantMessages:messages}
+            selectedAgent={isAssistantChat?selectedAssistant:selectedAgent}
             onForward={forwardChatMessage}
             height={deviceHeight/zoom} onAction={onAction}
             onHome={()=>{setChatActive(false);scroll.current?.scrollTo(0,0)}}
-            onClearAgent={()=>isPersonalChat?setPersonalAgent(''):setSelectedAgent('')}
+            onClearAgent={()=>isAssistantChat?selectAssistant(''):setSelectedAgent('')}
           />:route==='group-news-detail'?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><GroupNewsDetail locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate}/></Suspense>:route==='portal-news'?<PortalNewsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} subscription={newsSubscription}/>:isApps?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ApplicationsPage locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} onAction={onAction} notify={notify}/></Suspense>:isSchedule?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><SchedulePages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:isFeature?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><FeaturePages key={locationKey} route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify} ask={draftComposer}/></Suspense>:isImSecondary?<Suspense fallback={<div className="scene-loading">正在加载…</div>}><ImPages route={route} locationKey={locationKey} height={deviceHeight/zoom} navigate={navigate} notify={notify}/></Suspense>:route==='mobile-spec'?<MobileSpec/>:route==='profile'?<ProfilePage onAction={onAction} navigate={navigate}/>:route==='canvases'?<div className="canvas-index"><h1>App 全部画布</h1><p>共 12 张，点击进入对应页面</p>
             <div className="canvas-utilities"><a href="#/mobile-spec"><span>手机规范</span><small>375px · 颜色与字体层级</small><span aria-hidden="true">↗</span></a></div>
             {manifest.map((p,i)=><a href={'#/'+p.route} key={p.nodeId}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{p.name}</strong><small>375 × {p.height}</small></div><i>›</i></a>)}
@@ -537,7 +572,7 @@ export default function App(){
           </>}
         </main>
       </div>
-      {isAiChat&&<div className="fixed-composer" style={{zoom}}><Composer key={isPersonalChat?'personal-'+personalComposerVersion:'chat'} personal={isPersonalChat} draftScope={isPersonalChat?'im-assistant-':''} onSend={send} onAction={onAction} request={composerRequest} onModeChange={isPersonalChat?setPersonalComposerMode:setComposerMode} captureState={captureState}/></div>}
+      {isAiChat&&<div className="fixed-composer" style={{zoom}}><Composer key={isAssistantChat?scope+assistantComposerVersion:'chat'} personal={isAssistantChat} draftScope={isAssistantChat?scope:''} onSend={send} onAction={onAction} request={composerRequest} onModeChange={isAssistantChat?setAssistantComposerMode:setComposerMode} captureState={captureState}/></div>}
       {(isDirectory||isAssistantSettings)&&<div className="fixed-home" style={{zoom}}><div className="home-indicator"/></div>}
       {(showNav||showPadNav)&&<nav className={'bottom-nav'+(showPadNav?' pad-side-nav':'')} aria-label={showPadNav?'PAD 应用导航':'底部导航'} style={{zoom:pad?1:zoom}}>
         {navItems.map((item,i)=>{const active=(i===1&&isWorkbench)||route===item.route||(i===2&&isPortal)||(i===3&&isMessaging);
@@ -550,8 +585,8 @@ export default function App(){
       {navTransition==='chat'&&<div className="nav-transition" role="status" aria-live="polite">
         <div className="nav-transition-card"><img src="/assets/ui/xiaoxin-nav.png" alt=""/><span>正在打开小新 AI</span><i aria-hidden="true"/></div>
       </div>}
-      {(route==='history'||(isPersonalChat&&personalHistoryOpen))&&<div className={'history-runtime'+(isPersonalChat?' assistant-history-runtime':'')} style={{zoom}}>
-        <button className="history-dismiss" aria-label="关闭历史记录" onClick={()=>isPersonalChat?setPersonalHistoryOpen(false):navigate('chat')}/>
+      {(route==='history'||(isAssistantChat&&personalHistoryOpen))&&<div className={'history-runtime'+(isAssistantChat?' assistant-history-runtime':'')} style={{zoom}}>
+        <button className="history-dismiss" aria-label="关闭历史记录" onClick={()=>isAssistantChat?setPersonalHistoryOpen(false):navigate('chat')}/>
         <div className="history-drawer">
           <div className="history-search-row"><Search value={historySearch} onChange={setHistorySearch}/><button className="new-chat-button" aria-label="新建对话"
             onClick={startNewChat}>+</button></div>
@@ -567,7 +602,7 @@ export default function App(){
         {modal.type==='roles'?<div className="role-options">{roles.map(r=><button key={r.route} aria-pressed={role===r.route}
           onClick={()=>{setRole(r.route);saveLocal('portal-role',r.route);navigate(r.route)}}><strong>{r.name}</strong><small>{r.description}</small><i>{role===r.route?'✓':'›'}</i></button>)}</div>
         :modal.type==='agent'?<div className="agent-detail"><img src={mascot} alt="小新助手"/><h3>{modal.value}</h3><p>广新集团专属智能助手，协助整理信息、处理文档与提升工作效率。</p>
-          <button className="primary-button" onClick={()=>{if(isPersonalChat){setPersonalAgent(modal.value);closeModal()}else{setSelectedAgent(modal.value);navigate('chat')}}}>使用{modal.value}</button></div>
+          <button className="primary-button" onClick={()=>{if(isAssistantChat){selectAssistant(modal.value);closeModal()}else{setSelectedAgent(modal.value);navigate('chat')}}}>使用{modal.value}</button></div>
         :modal.type==='app-service'?<p className="empty-state">暂无相关记录</p>
         :modal.type==='ai-tools'?<div className="simple-list">{[['skill-tree','技能树'],['writing','智能写作'],['scheduled-shares','定时分享'],['knowledge','知识库'],['cloud-drive','云盘']].map(([r,label])=><button key={r} onClick={()=>navigate(r)}>{label}<span aria-hidden="true">›</span></button>)}</div>:modal.type==='daily-greeting'?<AnniversaryGreeting onSent={()=>{navigate('im-chat?'+new URLSearchParams({name:'陈晓晓',origin:'im'}));notify('祝福已发送')}}/>
         :modal.type==='daily-sources'?<DailyBriefSources/>

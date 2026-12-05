@@ -37,11 +37,15 @@ function AiAnswerCard({message,onAction}:{message:Message;onAction:(action:Actio
 function MessageMedia({message,preview,conversation=false}:{message:Message;preview:(attachment:ComposerAttachment)=>void;conversation?:boolean}){
  return <>
   {message.image&&<a href={message.image} download="聊天图片" className="chat-history-image"><img className={conversation?'im2-chat-photo':undefined} src={message.image} alt="聊天图片"/></a>}
+  {message.legacyAttachment&&<a download={message.legacyAttachment.name} href={message.legacyAttachment.url} className="im2-bubble">
+    <FileText size={18}/>{message.legacyAttachment.name}
+  </a>}
   {!!message.attachments?.length&&<div className="message-attachments" aria-label="已发送附件">{message.attachments.map(item=><button type="button" className="message-attachment" key={item.id} onClick={()=>preview(item)} aria-label={'预览已发送附件 '+item.name}><FileText size={22}/><span><strong>{item.name}</strong><small>{attachmentSize(item.size)} · {item.source}</small></span></button>)}</div>}
  </>;
 }
 function forwardMessage(message:Message):SharePayload{
  if(message.image)return {kind:'image',title:'聊天图片',url:message.image};
+ if(message.legacyAttachment)return {kind:'file',title:message.legacyAttachment.name,url:message.legacyAttachment.url};
  if(/^https?:\/\/\S+$/.test(message.text.trim()))return {kind:'link',title:'分享链接',url:message.text.trim()};
  const attachments=message.attachments?.map(item=>'[附件] '+item.name)||[];
  return {kind:'text',title:'分享消息',text:[message.text,...attachments].filter(Boolean).join('\n')};
@@ -62,7 +66,7 @@ function PersonalMessage({message,preview,onForward,profile}:{message:Message;pr
      <summary>引用</summary>
      <ul>{message.references.map(reference=><li key={reference.id}>{reference.name}</li>)}</ul>
     </details>}
-    {(message.text||message.image||!!message.attachments?.length)&&<button type="button" className="im2-message-forward" onClick={()=>onForward(forwardMessage(message))}>转发</button>}
+    {(message.text||message.image||message.legacyAttachment||!!message.attachments?.length)&&<button type="button" className="im2-message-forward" onClick={()=>onForward(forwardMessage(message))}>转发</button>}
     {outgoing&&typeof message.read==='boolean'&&<small className={message.read?'im2-read':'im2-unread'}>{message.read?'已读':'未读'}</small>}
    </div>
   </div>
@@ -87,23 +91,28 @@ export default function ChatPage({pad,hideWelcome,active,messages,selectedAgent,
    <div className="chat-status"><time>19:41</time><div><img src={assets.chat.imgCellularConnection} alt=""/><img src={assets.chat.imgWifi} alt=""/><img src={assets.chat.imgBattery} alt=""/></div></div>
    <AppNavBar
     className="chat-navbar"
-    label={backToList?'私人助理导航':'小新 AI 导航'}
+    label={backToList?title+'导航':'小新 AI 导航'}
     title={personalProfile?<h1 className="personal-chat-title"><button type="button" aria-label={'查看'+title+'资料'} onClick={()=>onAction({type:'navigate',value:'im-assistant-profile'})}><img src={personalProfile.avatar} width="24" height="24" alt=""/><span>{title}</span></button></h1>:<div className="chat-nav-heading"><h1>{title}</h1><p>内容由AI生成仅供参考</p></div>}
     left={<>
-     <button className="chat-nav-action" aria-label={backToList?'返回私人助理列表':active?'返回 AI 首页':'返回工作台'} onClick={back}>
+     <button className="chat-nav-action" aria-label={backToList?'返回助理列表':active?'返回 AI 首页':'返回工作台'} onClick={back}>
       {backToList?<NavBackIcon/>:<ChevronLeft size={22}/>}
      </button>
      <button className="chat-nav-action chat-history-action" aria-label="打开历史记录" onClick={()=>onAction({type:'navigate',value:'history'})}>
       <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M4 5h14M4 11h14M4 17h9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"/></svg>
      </button>
     </>}
-    right={<button className="chat-nav-action" aria-label="新建对话" onClick={()=>onAction({type:'new-chat',value:'新建对话'})}><MessageCirclePlus size={22} aria-hidden="true"/></button>}
+    right={<>
+      {personalProfile&&<span className="chat-browser-icon" aria-hidden="true">
+        <img src="/assets/ui/browser-window.png" alt=""/>
+      </span>}
+      <button className="chat-nav-action" aria-label="新建对话" onClick={()=>onAction({type:'new-chat',value:'新建对话'})}><MessageCirclePlus size={22} aria-hidden="true"/></button>
+    </>}
    />
 
   </header>
    {selectedAgent&&<button className="chat-selected-agent" onClick={onClearAgent}>{selectedAgent}<X size={14}/></button>}
   {!active?<>{!hideWelcome&&(personalProfile?<PersonalAssistantWelcome profile={personalProfile}/>:<div className="chat-welcome"><h2>您好，欢迎使用广智新</h2><FeatureCards onAction={onAction} pad={pad}/><Suggestions onAction={onAction}/></div>)}</>:personalProfile?
-   <section className="personal-conversation im2-messages" aria-label="私人助理对话">
+   <section className="personal-conversation im2-messages" aria-label={title+'对话'}>
     {messages.map((message,index)=><PersonalMessage key={index} message={message} preview={setPreview} onForward={onForward} profile={personalProfile}/>)}
    </section>:<>
    <section className="ai-messages" aria-label="AI 对话">{messages.map((message,index)=><div className={'message '+message.role} key={index}>

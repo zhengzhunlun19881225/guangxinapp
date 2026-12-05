@@ -1,11 +1,12 @@
 import type {Message} from '../data';
 import type {ComposerAttachment} from '../components/attachmentStore';
+import type {AssistantProfile} from '../im/assistantProfile';
 
 const reply=(title:string,body:string):Message=>({role:'assistant',title,text:title+'\n\n'+body});
 const lastAnswer=(history:Message[])=>[...history].reverse().find(message=>message.role==='assistant');
 
 // Local demo replies use explicit intents; business facts must come from supplied material.
-export function createDemoReply(question:string,history:Message[]=[],attachments:ComposerAttachment[]=[]):Message{
+export function createDemoReply(question:string,history:Message[]=[],attachments:ComposerAttachment[]=[],profile?:AssistantProfile):Message{
  const text=question.trim(),q=text.replace(/[\s，。！？!?]/g,'');
  const previous=lastAnswer(history);
  if(/^(再|请|能不能)?(简短|精简|简洁|缩短|用一句话|一句话)/.test(q)&&previous){
@@ -22,7 +23,10 @@ export function createDemoReply(question:string,history:Message[]=[],attachments
   const result=reply(/政策/.test(q)?'政策材料摘录':'材料相关内容',`针对“${text}”，从所提供文件中提取如下内容：\n\n`+passages.map((item,index)=>`${index+1}. ${item.value.slice(0,360)}（${item.source}）`).join('\n\n')+'\n\n以上为原文摘录，具体结论以完整材料为准。');
   result.references=readable.map(({id,name})=>({id,name}));return result;
  }
- if(/你是谁|你的?(身份|名字)|你叫什么|介绍(一下)?你自己|你是什么/.test(q))return reply('关于广智新','我是广智新，你的办公助手，可以协助起草通知、整理工作汇报、梳理材料和规划任务。\n\n告诉我具体事项、对象和要求，我会按你的问题提供相应内容。');
+ if(/你是谁|你的?(身份|名字)|你叫什么|介绍(一下)?你自己|你是什么/.test(q)){
+  if(profile)return reply(profile.name,'我是'+profile.name+'。'+(profile.duties?profile.duties+'。':'请告诉我需要处理的任务。'));
+  return reply('关于广智新','我是广智新，你的办公助手，可以协助起草通知、整理工作汇报、梳理材料和规划任务。\n\n告诉我具体事项、对象和要求，我会按你的问题提供相应内容。');
+ }
  if(/^(的身份|身份|谁的身份)$/.test(q))return reply('请补充说明','你想了解谁的身份？如果是在问我，我是广智新办公助手。');
  if(/^(你好|您好|嗨|hello|hi)$/i.test(q))return reply('你好','你好！今天需要我协助起草文稿、整理材料，还是分析一个具体问题？');
  if(/^(谢谢|多谢|感谢|好的谢谢)/.test(q))return reply('不客气','不客气，有需要可以继续告诉我。');

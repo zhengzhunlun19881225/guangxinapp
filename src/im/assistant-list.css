@@ -9,43 +9,13 @@
   top: auto;
   min-height: 0;
 }
+.artboard.route-im-assistant:not(.pad-messaging) .assistant-pane { padding-block: 0 7px; }
 .assistant-pane :is(button,input):focus-visible,
 .assistant-search:focus-within { outline: 2px solid var(--color-blue); outline-offset: -2px; }
 .assistant-search input::-webkit-search-cancel-button { appearance: none; }
 .assistant-search button { height: 100%; display: grid; place-items: center; }
-.assistant-section + .assistant-section { margin-top: 4px; }
-.assistant-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  color: var(--color-secondary);
-}
-.assistant-section-header h2 { margin: 0; font: var(--type-secondary); }
-.assistant-section-header button {
-  width: 44px;
-  height: 44px;
-  margin-right: -10px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  color: var(--color-secondary);
-}
-.assistant-section-header button:hover { background: #f5f6f8; }
-.assistant-section ul { list-style: none; margin: 0; padding: 0; }
-.assistant-pane ul li:not(:last-child) .assistant-entry { border-bottom: 1px solid #f6f6f8; }
+.assistant-entries { list-style: none; margin: 0; padding: 0; }
+.assistant-entries li:not(:last-child) .assistant-entry { border-bottom: 1px solid #f6f6f8; }
+.assistant-entry:has(time) .conversation-info strong { padding-inline-end: 52px; }
 .assistant-entry .badge.assistant-unread-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; right: -4px; top: -3px; }
 .assistant-empty { padding: 24px 8px; text-align: center; color: var(--color-secondary); font: var(--type-body); }
-.assistant-add-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 4px 8px 8px;
-  font: var(--type-body);
-}
-.assistant-add-form input { flex: 1; min-width: 80px; min-height: 44px; border: 1px solid #e5e6eb; border-radius: 8px; padding-inline: 10px; }
-.assistant-add-form button { min-width: 44px; min-height: 44px; color: var(--color-secondary); }
-.assistant-add-form button[type=submit] { color: #c82419; }
-.assistant-add-form button:disabled { opacity: .5; }
-.assistant-add-form p { width: 100%; color: #c82419; }

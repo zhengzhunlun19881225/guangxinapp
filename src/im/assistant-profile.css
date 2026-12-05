@@ -3,6 +3,7 @@
   --profile-divider: #edf0f4;
   --profile-neutral: #f4f5f7;
   --profile-radius: 16px;
+  --profile-detail-row-height: 52px;
   padding-bottom: 38px;
   background: var(--color-page);
   color: var(--color-primary);
@@ -132,8 +133,7 @@
   translate: 0 -50%;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  justify-content: flex-end;
   min-width: var(--profile-hit);
   min-height: var(--profile-hit);
   color: var(--color-link);
@@ -157,8 +157,8 @@
   min-height: var(--profile-hit);
 }
 
-.assistant-persona { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.assistant-profile-fields { display: grid; margin: 8px 0 0; }
+.assistant-persona { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-body); }
+.assistant-profile-fields { display: grid; margin: 8px 0 0; font: var(--type-body); }
 .assistant-profile-fields > div {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
@@ -168,20 +168,34 @@
 }
 .assistant-profile-fields > div + div { border-top: 1px solid var(--profile-divider); }
 .assistant-profile-fields > div:last-child { padding-bottom: 0; }
-.assistant-profile-fields dt { color: var(--color-secondary); font: var(--type-function); }
+.assistant-profile-role-fields > div,
+.assistant-profile-role-fields > div:last-child {
+  min-height: var(--profile-detail-row-height);
+  padding-block: 14px;
+  align-content: center;
+}
+.assistant-profile-fields dt { color: var(--color-secondary); }
+.assistant-profile-fields .assistant-profile-pill { font-size: 14px; }
 .assistant-profile-fields .muted,.assistant-profile-hint { color: var(--color-muted); }
 .assistant-profile-fields dd { margin: 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.assistant-profile-fields select {
+.assistant-model-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
   width: 100%;
-  height: var(--control-height);
+  min-height: var(--profile-hit);
   padding-inline: 8px;
-  border: 1px solid var(--control-border);
+  border: 0;
   border-radius: 8px;
   background: var(--control-background);
   color: var(--color-primary);
   font: var(--type-body);
+  text-align: end;
 }
-.assistant-profile-fields > div:has(select) { align-items: center; }
+.assistant-model-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-model-trigger > svg { flex: none; }
+.assistant-profile-fields > .assistant-model-row { align-items: center; }
 .assistant-profile-fields > div:has(.assistant-profile-options) dt { align-self: start; padding-top: 12px; }
 .assistant-profile-options {
   display: grid;
@@ -197,7 +211,7 @@
   min-height: var(--profile-hit);
   min-width: 0;
   color: var(--color-secondary);
-  font: var(--type-helper);
+  font: var(--type-body);
 }
 .assistant-profile-options button > span {
   display: grid;
@@ -215,6 +229,9 @@
 }
 .assistant-profile-hint { margin: 6px 0 0; font: var(--type-helper); }
 .assistant-profile-links.assistant-profile-card { padding-block: 0; }
+.assistant-profile-links.assistant-profile-card > button {
+  min-height: max(var(--profile-detail-row-height), var(--profile-hit));
+}
 .assistant-profile-links button {
   display: flex;
   align-items: center;
@@ -228,12 +245,12 @@
 }
 .assistant-profile-links button:last-child { border-bottom: 0; }
 .assistant-profile-links button:hover { background: var(--control-active-background); }
-.assistant-profile-links small { margin-left: auto; color: var(--color-muted); font: var(--type-helper); overflow-wrap: anywhere; }
+.assistant-profile-links small { margin-left: auto; color: var(--color-muted); font: var(--type-body); overflow-wrap: anywhere; }
 .assistant-profile-links svg { flex: none; margin-left: auto; color: var(--color-muted); }
 .assistant-profile-links small + svg { margin-left: 0; }
 .assistant-profile-delete { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.assistant-profile-delete .assistant-profile-hint { margin: 0; }
-.assistant-profile-delete button { min-height: var(--profile-hit); color: var(--color-error); font: var(--type-function); }
+.assistant-profile-delete .assistant-profile-hint { margin: 0; font: var(--type-body); }
+.assistant-profile-delete button { min-height: var(--profile-hit); color: var(--color-error); font: var(--type-body); }
 .assistant-profile-page button:focus-visible { outline: 2px solid var(--color-action); outline-offset: -2px; }
 
 .device .assistant-profile-dialog.app-close-surface {
