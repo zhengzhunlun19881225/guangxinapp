@@ -15,6 +15,28 @@
 .device .composer.composer-enhanced .composer-tools-grid{display:grid;place-items:center;flex:0 0 var(--composer-hit);width:var(--composer-hit);height:var(--composer-hit);min-width:var(--composer-hit);min-height:var(--composer-hit);border:0;padding:0;border-radius:50%;background:transparent;box-shadow:none;pointer-events:auto}
 .device .composer.composer-enhanced .composer-tools-grid>span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;padding:0;color:var(--color-primary);background:#fff;box-shadow:var(--composer-tool-shadow)}
 .device .composer.composer-enhanced .composer-tools-grid svg{width:16px;height:16px}
+.device:has(.personal-assistant-chat) .composer.composer-enhanced .composer-tools-fixed { right: -19px; }
+.device:has(.personal-assistant-chat) .composer.composer-enhanced.is-default .composer-options {
+  padding-right: 64px;
+  scroll-padding-right: 64px;
+}
+.personal-assistant-shortcuts { display: flex; align-items: center; gap: 5px; min-height: 37px; }
+.personal-assistant-shortcuts button {
+  display: grid;
+  place-items: center;
+  flex: 0 1 auto;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 1px solid #dae2ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #4e5d75;
+  white-space: nowrap;
+  font: 400 12px/18px var(--font-app);
+}
+.personal-assistant-shortcuts button:hover { background: #edf3ff; }
+.personal-assistant-shortcuts button:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 1px; }
+.personal-assistant-shortcuts .personal-assistant-more { min-width: 34px; margin-left: auto; color: var(--color-primary); }
 .device .composer.composer-enhanced .composer-input{display:block;height:auto;min-height:52px;padding:6px 16px;border:0;border-radius:16px;background:#fff;box-shadow:var(--shadow-float,0 5px 20px #16203815)}
 .composer-default-entry{display:flex;flex-direction:column;align-items:stretch;min-width:0}.composer-default-entry>textarea{width:100%;min-width:0;background:#fff;outline:0;border:0;box-sizing:border-box;height:32px;min-height:32px;max-height:150px;padding:6px 4px 0;resize:none;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap;font:var(--type-body);color:var(--color-primary)}.composer-default-entry>textarea::placeholder{color:var(--color-muted)}
 .device .fixed-composer .composer.composer-enhanced .composer-input .composer-default-entry>textarea:is(:hover,:focus){background:#fff}
@@ -27,6 +49,7 @@
 .device .composer.composer-enhanced .composer-agent-card{border-radius:16px;overflow:hidden;background:#fff;box-shadow:var(--composer-surface-shadow)}
 .composer-agent-header{display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:44px}
 .composer-agent-header>button:first-child{min-height:44px;text-align:left;font:var(--type-module);color:var(--color-primary)}
+.composer-skill-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--type-module);color:var(--color-primary)}
 .device .composer.composer-enhanced .composer-agent-card .composer-options{height:52px;padding:0 12px 8px;gap:12px}
 .device .composer.composer-enhanced .composer-agent-card .composer-options>button:not(.composer-tools-grid){flex:1;min-width:0}
 .device .composer.composer-enhanced .composer-agent-card .composer-options>button>span{height:34px;background:#fff;border:1px solid #ebeef5;border-radius:999px;padding:0 10px}

@@ -5,6 +5,8 @@ import {useEffect,useLayoutEffect,useState,useRef,useId,type FormEvent} from 're
 import {ArrowRight,BellOff,Camera,ChevronDown,CirclePlus,Mic,Pin,Plus} from 'lucide-react';
 import AppNavBar from './AppNavBar';
 import SegmentedTabs from './SegmentedTabs';
+import AssistantList,{type AssistantAddSection} from '../im/AssistantList';
+import {messagingTabs,type MessagingTab} from '../im/assistantData';
 import {imageFor, mascot, agents, skills, conversations, contacts, questions,readLocal,saveLocal} from '../data';
 import type {Action} from './SceneAction';
 
@@ -44,15 +46,71 @@ export function Directory({kind,onAction}:{kind:'agents'|'skills';onAction:(a:Ac
     </section>
   </>;
 }
-export function MessagingList({kind,onAction}:{kind:'im'|'contacts';onAction:(a:Action)=>void}) {
+const messagingOrder=Object.keys(messagingTabs) as MessagingTab[];
+export function MessagingList({kind,locationKey,onAction}:{kind:MessagingTab;locationKey:string;onAction:(a:Action)=>void}) {
+  const tabList=useRef<HTMLDivElement>(null);
+  const addButton=useRef<HTMLButtonElement>(null),addMenu=useRef<HTMLDivElement>(null);
+  const addMenuId=useId();
+  const [addOpen,setAddOpen]=useState(false);
+  const [addRequest,setAddRequest]=useState<{section:AssistantAddSection}>();
+  const navigate=(value:string)=>onAction({type:'navigate',value});
+  useEffect(()=>{
+    if(kind!=='im-assistant'){
+      setAddOpen(false);
+      setAddRequest(undefined);
+    }
+  },[kind]);
+  useEffect(()=>{
+    if(!addOpen)return;
+    function dismiss(event:PointerEvent){
+      const target=event.target;
+      if(target instanceof Node&&!addButton.current?.contains(target)&&!addMenu.current?.contains(target))setAddOpen(false);
+    }
+    function onEscape(event:KeyboardEvent){
+      if(event.key!=='Escape')return;
+      setAddOpen(false);
+      addButton.current?.focus();
+    }
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('keydown',onEscape);
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('keydown',onEscape);
+    };
+  },[addOpen]);
+  function requestAdd(section:AssistantAddSection){
+    setAddRequest({section});
+    setAddOpen(false);
+  }
+  return <>
+    <AppNavBar className="app-messaging-navbar" label="会话顶部导航" title={
+      <div className="segmented im-view-tabs" ref={tabList} role="tablist" aria-label="会话、通讯录与助理">
+        {messagingOrder.map((value,index)=><button key={value} type="button" role="tab" aria-selected={kind===value} tabIndex={kind===value?0:-1}
+          onClick={()=>{if(kind!==value)navigate(value)}} onKeyDown={event=>{
+            const directions=['ArrowLeft','ArrowRight','Home','End'];
+            if(!directions.includes(event.key))return;
+            event.preventDefault();
+            const next=event.key==='Home'?0:event.key==='End'?messagingOrder.length-1:
+              (index+(event.key==='ArrowRight'?1:-1)+messagingOrder.length)%messagingOrder.length;
+            if(kind!==messagingOrder[next])navigate(messagingOrder[next]);
+            tabList.current?.querySelectorAll('button')[next]?.focus();
+          }}>{messagingTabs[value]}</button>)}
+      </div>
+    } right={kind==='im-assistant'
+      ?<button ref={addButton} type="button" className="im-add" aria-label="添加" aria-expanded={addOpen} aria-controls={addMenuId} onClick={()=>setAddOpen(!addOpen)}><CirclePlus size={22}/></button>
+      :<button className="im-add" aria-label="创建群" onClick={()=>navigate('im-create-group?'+new URLSearchParams({origin:kind,from:'plus'}))}><CirclePlus size={22}/></button>}/>
+    {kind==='im-assistant'&&addOpen&&<div ref={addMenu} id={addMenuId} className="add-menu assistant-toolbar-add-menu" role="group" aria-label="添加到助理">
+      <button type="button" onClick={()=>requestAdd('expert')}>添加专家助手</button>
+      <button type="button" onClick={()=>requestAdd('group')}>添加协作群</button>
+    </div>}
+    {kind==='im-assistant'?<AssistantList locationKey={locationKey} navigate={navigate} addRequest={addRequest}/>:<MessagingContent key={kind} kind={kind} onAction={onAction}/>}
+  </>;
+}
+function MessagingContent({kind,onAction}:{kind:'im'|'contacts';onAction:(a:Action)=>void}) {
   const [search,setSearch]=useState('');
   const conversationRows=readImConversations();
   const [read,setRead]=useState<string[]>(()=>readLocal('im2-read',[]));
   return <>
-    <AppNavBar className="app-messaging-navbar" label="IM 顶部导航" title={<div className="segmented" role="tablist" aria-label="消息与通讯录">
-      {(['im','contacts'] as const).map((v,i)=><button key={v} role="tab" aria-selected={kind===v}
-        onClick={()=>onAction({type:'navigate',value:v})}>{i===0?'IM':'通讯录'}</button>)}
-    </div>} right={<button className="im-add" aria-label="创建群" onClick={()=>onAction({type:'navigate',value:'im-create-group?'+new URLSearchParams({origin:kind,from:'plus'}).toString()})}><CirclePlus size={22}/></button>}/>
     <Search value={search} onChange={setSearch} className="im-search" onSearch={()=>onAction({type:'navigate',value:'im-search-all?'+new URLSearchParams({origin:kind,q:search})})}/>
     {kind==='im' ? <section className="im-list native-card" aria-label="会话列表">
       {conversationRows.map((c,index)=>({...c,index})).filter(c=>c.name.includes(search)||c.preview.includes(search)).map(c=>

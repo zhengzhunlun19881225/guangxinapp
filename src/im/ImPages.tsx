@@ -7,8 +7,10 @@ import AppNavBar,{NavBackIcon,NavMoreIcon} from '../components/AppNavBar';
 import {people,meetingPeople,initialMembers,initialGroups,initialMessages,defaultSettings,imAsset,imTitles,enterpriseDepartments,type Person,type Group,type ChatMessage,type ChatSettings,type Schedule} from './data';
 import {startShare,download} from '../features/data';
 import './im-pages.css';
+import './message.css';
 import ImPreferences from './ImPreferences';
 import {isGroupMuted} from './conversations';
+import {assistantMessages,readAssistantEntries} from './assistantData';
 
 type Props={route:string;locationKey:string;height:number;navigate:(route:string)=>void;notify:(text:string)=>void};
 type SelectionPurpose='create'|'whitelist'|'add'|'remove'|'meeting';
@@ -27,16 +29,18 @@ export default function ImPages({route,locationKey,height,navigate,notify}:Props
  const query=new URLSearchParams(locationKey.split('?')[1]||'');
  const name=query.get('name')||'石梁雅';
  const groupId=query.get('group')||'';
+ const assistantId=query.get('assistant');
+ const assistant=assistantId?readAssistantEntries().find(entry=>entry.id===assistantId):undefined;
  const department=query.get('department')||'';
  const origin=query.get('origin')==='profile'&&['im-preferences','im-account','im-login','im-scan'].includes(route)?'profile':query.get('origin')==='contacts'?'contacts':'im';
  const [groups,setGroups]=useState<Group[]>(()=>readLocal('im2-groups',initialGroups));
  const group=groups.find(g=>g.id===groupId);
- const entity=group?.name||name;
- const storageKey=group?'group-'+group.id:'person-'+name;
+ const entity=assistant?.title||group?.name||name;
+ const storageKey=assistant?'assistant-'+assistant.id:group?'group-'+group.id:'person-'+name;
  const [settingsStore,setSettingsStore]=useState<Record<string,ChatSettings>>(()=>readLocal('im2-settings',{}));
  const settings={...defaultSettings,...settingsStore[storageKey]};
  const [messageStore,setMessageStore]=useState<Record<string,ChatMessage[]>>(()=>readLocal('im2-messages',{}));
- const messages=messageStore[storageKey]||initialMessages;
+ const messages=messageStore[storageKey]||(assistant?assistantMessages(assistant):initialMessages);
  const person:Person=people.find(p=>p.name===name)||initialMembers.find(p=>p.name===name)||{id:name,name,job:'广东省广新控股集团有限公司',avatar:imageFor(conversations.find(c=>c.name===name)?.node||'0:5819')||imAsset('chat-avatar')};
  const [search,setSearch]=useState(''),[draft,setDraft]=useState(''),[groupTab,setGroupTab]=useState('joined');
  const [panel,setPanel]=useState(''),[selected,setSelected]=useState<string[]>([]),[selectionSheet,setSelectionSheet]=useState(false);
@@ -51,12 +55,19 @@ export default function ImPages({route,locationKey,height,navigate,notify}:Props
  const pickerPeople=purpose==='remove'?(group?.members||[]):purpose==='meeting'?meetingPeople:people.slice(0,7);
  function persistGroups(next:Group[]){if(!saveLocal('im2-groups',next)){notify('群组设置保存失败，请重试');return false}setGroups(next);return true}
  function updateSettings(change:Partial<ChatSettings>){const next={...settingsStore,[storageKey]:{...settings,...change}};if(!saveLocal('im2-settings',next)){notify('设置保存失败，请重试');return false}setSettingsStore(next);return true}
- function path(next:string,extra:Record<string,string>={}){const q=new URLSearchParams({name,origin,...(query.get('return')?{return:query.get('return')!}:{}),...(groupId?{group:groupId}:{}),...(query.get('from')==='groups'?{from:'groups'}:{}),...extra});return next+'?'+q.toString()}
+ function path(next:string,extra:Record<string,string>={}){const q=new URLSearchParams({name,origin,...(assistantId?{assistant:assistantId}:{}),...(query.get('return')?{return:query.get('return')!}:{}),...(groupId?{group:groupId}:{}),...(query.get('from')==='groups'?{from:'groups'}:{}),...extra});return next+'?'+q.toString()}
  function go(next:string,extra:Record<string,string>={}){navigate(path(next,extra))}
  function openGroup(g:Group,from='groups'){navigate('im-chat?'+new URLSearchParams({group:g.id,name:g.name,origin,from}).toString())}
  useEffect(()=>{setSearch('');setPanel('');setDraft('');setError('');setSelectionSheet(false);body.current?.scrollTo(0,0);if(route==='im-schedule')setSchedule(settings.schedule);if(route==='im-group-name')setGroupName(entity);if(route==='im-select')setSelected(purpose==='whitelist'?settings.whitelist:purpose==='meeting'?meetingMembers:[]);if(route==='im-meeting'||route==='im-join')setMeetingActive(false);if(route==='im-chat')requestAnimationFrame(()=>{const target=query.get('highlight');if(target)Array.from(body.current?.querySelectorAll<HTMLElement>('[data-message-id]')||[]).find(el=>el.dataset.messageId===target)?.scrollIntoView({block:'center'});else body.current?.scrollTo(0,0)});},[locationKey]);
+ useEffect(()=>{
+  if(route!=='im-chat'||!assistantId)return;
+  if(!assistant){navigate('im-assistant');return}
+  const read=readLocal<string[]>('im-assistant-read',[]);
+  if(assistant.unread&&!read.includes(assistantId))saveLocal('im-assistant-read',[...read,assistantId]);
+ },[route,assistantId,navigate]);
  function back(){
   if(route==='im-chat'&&query.get('return'))navigate(query.get('return')!);
+  else if(route==='im-chat'&&assistant)navigate('im-assistant');
   else if(route==='im-account')go('im-preferences');
   else if(route==='im-preferences'||route==='im-login')navigate(origin);
   else if(route==='im-chat'&&query.get('from')==='groups')go('im-groups');
@@ -97,7 +108,7 @@ export default function ImPages({route,locationKey,height,navigate,notify}:Props
  return <section className={'im2-flow im2-'+route} style={{height}} aria-label={title}>
   <div className={'im2-status'+(wideStatus?' im2-status-wide':'')}><span>{wideStatus?'9:41':'19:41'}</span><div><img src={assets.chat.imgCellularConnection} alt=""/><img src={assets.chat.imgWifi} alt=""/><img src={assets.chat.imgBattery} alt=""/></div></div>
   <AppNavBar className="im2-header" title={title} left={<button className={'im2-back '+(route==='im-select'&&purpose!=='whitelist'||route==='im-schedule'?'im2-text-button':'')} aria-label={route==='im-select'?'取消选择':'返回'} onClick={back}>{route==='im-select'&&purpose!=='whitelist'||route==='im-schedule'?'取消':<NavBackIcon/>}</button>} right={
-   route==='im-chat'?<button aria-label="聊天设置" onClick={()=>go('im-settings')}><NavMoreIcon/></button>:
+   route==='im-chat'&&!assistant?<button aria-label="聊天设置" onClick={()=>go('im-settings')}><NavMoreIcon/></button>:
     route==='im-groups'?<button aria-label="创建群" onClick={()=>navigate('im-create-group?'+new URLSearchParams({origin,from:'groups'}))}><Icon name="UserRoundPlus"/></button>:
     route==='im-whitelist'?<button className="im2-text-button" onClick={()=>go('im-select',{purpose:'whitelist'})}>添加成员</button>:
     route==='im-schedule'?<button className="im2-text-button" onClick={saveSchedule}>完成</button>:
@@ -105,9 +116,9 @@ export default function ImPages({route,locationKey,height,navigate,notify}:Props
   <div className={'im2-body '+(hasFooter?'im2-has-footer':'')} ref={body}>
    {['im-preferences','im-account','im-login'].includes(route)&&<ImPreferences key={route} route={route} go={next=>next==='im'?navigate(origin):go(next)} notify={notify} logout={()=>setConfirmation('退出登录')}/>}
 
-   {route==='im-chat'&&<div className="im2-messages">{messages.map(m=><div key={m.id} data-message-id={m.id} style={query.get('highlight')===m.id?{background:'#fff0ed',borderRadius:12}:undefined}>
+   {route==='im-chat'&&<div className="im2-messages">{assistant&&!messages.length&&<p className="assistant-empty">暂无消息</p>}{messages.map(m=><div key={m.id} data-message-id={m.id} style={query.get('highlight')===m.id?{background:'#fff0ed',borderRadius:12}:undefined}>
     {m.time&&<p className="im2-message-time">{m.time}</p>}
-    <div className={'im2-message im2-'+m.side}><Avatar person={m.side==='in'?{name:entity,avatar:group?group.members[1]?.avatar||person.avatar:person.avatar}:{name:'我',avatar:imAsset('self-avatar')}} size={32}/>
+    <div className={'im2-message im2-'+m.side}><Avatar person={m.side==='in'?{name:entity,avatar:assistant?.avatar||(group?group.members[1]?.avatar||person.avatar:person.avatar)}:{name:'我',avatar:imAsset('self-avatar')}} size={32}/>
       <div className="im2-message-main">{m.side==='in'&&<small>{group?group.members[1]?.name||entity:entity}</small>}
        {m.attachment?<button className="im2-bubble" onClick={()=>download(m.attachment!.url,m.attachment!.name)}><FileText size={20}/>{m.attachment.name}</button>:m.image?<button aria-label="查看聊天图片" onClick={()=>setImagePreview(m.image!)}><img className="im2-chat-photo" src={m.image} alt="聊天图片"/></button>:<p className="im2-bubble">{m.text?.includes('https://')?m.text.split(/(https:\/\/[^\s]+)/g).map((part,index)=>part.startsWith('https://')?<a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>:part):m.text}</p>}
        <button className="im2-message-forward" aria-label={'转发消息'+m.id} onClick={()=>startShare(m.attachment?{kind:'file',title:m.attachment.name,url:m.attachment.url}:m.image?{kind:'image',title:'聊天图片',url:m.image}:m.text?.startsWith('https://')?{kind:'link',title:'分享链接',url:m.text}:{kind:'text',title:'分享消息',text:m.text||''},path('im-chat'),navigate)}>转发</button>

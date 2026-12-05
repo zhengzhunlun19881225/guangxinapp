@@ -6,7 +6,7 @@
 :is(.route-workbench,.route-workbench2) :is([data-node-id="0:6660"],[data-node-id="0:6666"]),
 :is(.route-portal-leader,.route-portal-manager,.route-portal-staff) [data-node-id="0:8625"],
 .route-portal-overview [data-node-id="0:6161"],
-.route-im [data-node-id="0:5935"],
+:is(.route-im,.route-im-assistant) [data-node-id="0:5935"],
 .route-contacts [data-node-id="0:5711"] {
   height: 210px;
   background: var(--main-header-background) left top / 375px 210px no-repeat !important;
@@ -16,7 +16,7 @@
 :is(.route-workbench,.route-workbench2) :is([data-node-id="0:6661"],[data-node-id="0:6667"]),
 :is(.route-portal-leader,.route-portal-manager,.route-portal-staff) [data-node-id="0:8626"],
 .route-portal-overview [data-node-id="0:6161"] > img,
-.route-im [data-node-id="0:5936"],
+:is(.route-im,.route-im-assistant) [data-node-id="0:5936"],
 .route-contacts [data-node-id="0:5712"] {
   display: none;
 }

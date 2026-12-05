@@ -111,19 +111,6 @@
 .im2-im-schedule .im2-card{margin-bottom:15px}
 .im2-im-chat .im2-header{border-bottom:1px solid #e8e9ee}
 .im2-im-chat .im2-body{padding:0 15px 20px}
-.im2-messages{padding-top:24px}
-.im2-message{display:flex;gap:12px;align-items:flex-start;margin-bottom:29px}
-.im2-message-main{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:246px}
-.im2-message-main>small{font-size:12px;line-height:18px;color:var(--color-muted);margin-bottom:3px}
-.im2-bubble{background:#fff;border-radius:13px;padding:9px 13px;font-size:16px;line-height:22px;overflow-wrap:anywhere;max-width:246px;text-align:left}
-.im2-bubble:has(a){padding-left:17px;padding-right:17px}
-.im2-out{flex-direction:row-reverse}
-.im2-out .im2-message-main{align-items:flex-end}
-.im2-out .im2-bubble{background:var(--color-brand-soft)}
-.im2-out .im2-message-main>small{margin-top:3px;margin-bottom:0}
-.im2-message-main>small.im2-unread{color:var(--color-action)}
-.im2-chat-photo{width:135px;height:102px;border-radius:3px;object-fit:cover}
-.im2-message-time{text-align:center;font-size:14px;line-height:20px;color:var(--color-muted);margin:20px 0 12px}
 .im2-composer-wrap{background:#fff;flex-shrink:0}
 .im2-composer{display:flex;align-items:center;gap:9px;min-height:54px;padding:7px 15px 7px 12px}
 .im2-composer>button{display:grid;place-items:center;flex-shrink:0;min-width:24px;min-height:36px;color:var(--color-secondary)}
@@ -156,8 +143,6 @@
 .im2-meeting-preview h2{font:var(--type-page)}
 .im2-scan{margin-top:15px;padding:40px 15px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
 .im2-scan h2{font:var(--type-page)}.im2-scan p{font-size:13px;line-height:20px;color:var(--color-muted)}.im2-scan-result{overflow-wrap:anywhere;width:100%}
-
-.im2-bubble a{color:var(--color-link)}
 
 /* Global IM settings and local account flow follow the App control palette. */
 .im2-im-preferences .im2-body,.im2-im-account .im2-body,.im2-im-login .im2-body{padding:12px 15px 18px}

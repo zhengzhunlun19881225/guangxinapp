@@ -9,9 +9,9 @@
 :is(.device,.desktop-spec-panel) button[aria-selected=true]>.app-pill-label{
  background:#f4f6f8;color:var(--color-brand);font-weight:600;font-synthesis:weight;
 }
-:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking,.spec-adaptive-news) button[aria-selected=true]>.app-pill-label{
+:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking,.spec-adaptive-news,.app-pill-tabs-brand) button[aria-selected=true]>.app-pill-label{
  background:var(--color-brand-soft);color:var(--color-brand);font-weight:400;
 }
-:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking) .app-pill-label{
+:is(.device,.desktop-spec-panel) :is(.portal-news,.group-news,.hotspot-tracking,.app-pill-tabs-brand) .app-pill-label{
  background:#f3f4f6;
 }

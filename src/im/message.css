@@ -1,0 +1,16 @@
+.im2-messages { padding-top: 24px; }
+.im2-message { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 29px; }
+.im2-message > .im2-avatar { display: block; width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--avatar-radius); object-fit: cover; }
+.im2-message-main { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 246px; }
+.im2-message-main > small { font-size: 12px; line-height: 18px; color: var(--color-muted); margin-bottom: 3px; }
+.im2-bubble { background: #fff; border-radius: 13px; padding: 9px 13px; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; max-width: 246px; text-align: left; }
+.im2-bubble:has(a) { padding-left: 17px; padding-right: 17px; }
+.im2-bubble a { color: var(--color-link); }
+.im2-out { flex-direction: row-reverse; }
+.im2-out .im2-message-main { align-items: flex-end; }
+.im2-out .im2-bubble { background: var(--color-brand-soft); }
+.im2-out .im2-message-main > small { margin-top: 3px; margin-bottom: 0; }
+.im2-message-main > small.im2-unread { color: var(--color-action); }
+.im2-chat-photo { width: 135px; height: 102px; border-radius: 3px; object-fit: cover; }
+.im2-message-time { text-align: center; font-size: 14px; line-height: 20px; color: var(--color-muted); margin: 20px 0 12px; }
+.im2-message-forward { align-self: flex-start; color: var(--color-muted); font-size: 12px; min-height: 32px; padding: 4px 0; }
